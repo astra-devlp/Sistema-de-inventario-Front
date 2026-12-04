@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -24,6 +24,7 @@ import {
 } from '../../cart';
 import { authErrorKind, lockSeconds } from '../../authorization';
 import { PendingCharge } from '../../pending-charge';
+import { HeldSale, discardHeld, heldStorageKey, holdSale, parseHeld, resumeSale } from '../../held-sales';
 import { SaleFacade, UnitTypes } from '../../sale.facade';
 import { LineDiscountInput, centsToMoney, lineNetCents, lineTotal } from '../../sale-math';
 import { saleErrorKind, saleErrorMessage, saleRowErrors } from '../../sale-errors';
@@ -94,6 +95,13 @@ export class SalePage {
   protected readonly receiptBusy = signal(false);
   protected readonly receiptError = signal<string | null>(null);
 
+  /** Ventas en espera de este cajero (solo el carrito; ver held-sales.ts). */
+  protected readonly held = signal<HeldSale[]>([]);
+  protected readonly holdError = signal<string | null>(null);
+  protected readonly canHold = computed(
+    () => this.lines().length > 0 && this.pending() === null && !this.charging() && !this.chargeOpen(),
+  );
+
   protected readonly total = computed(() => cartPreviewTotal(this.lines()));
   protected readonly discountErrors = computed(
     () => new Map(this.lines().flatMap((line) => { const e = lineDiscountError(line); return e ? [[lineKey(line), e] as [string, string]] : []; })),
@@ -129,7 +137,59 @@ export class SalePage {
   private finishLoading(): void {
     this.loading.set(false);
     this.pending.set(this.facade.pendingFor(this.auth.user()?.id));
+    this.held.set(parseHeld(this.heldKey() ? localStorage.getItem(this.heldKey()!) : null));
     this.focusSearch();
+  }
+
+  // ---- ventas en espera ----
+
+  private heldKey(): string | null {
+    const id = this.auth.user()?.id;
+    return id === undefined ? null : heldStorageKey(id);
+  }
+
+  private saveHeld(held: HeldSale[]): void {
+    this.held.set(held);
+    const key = this.heldKey();
+    if (!key) return;
+    if (held.length === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(held));
+  }
+
+  protected heldTotal(sale: HeldSale): string {
+    return cartPreviewTotal(sale.lines);
+  }
+
+  @HostListener('document:keydown.f8', ['$event'])
+  protected holdShortcut(event: Event): void {
+    event.preventDefault();
+    if (this.canHold()) this.hold();
+  }
+
+  protected hold(): void {
+    if (!this.canHold()) return;
+    const result = holdSale(this.held(), this.lines(), new Date(), crypto.randomUUID());
+    if (!result.ok) {
+      this.holdError.set(result.error);
+      return;
+    }
+    this.holdError.set(null);
+    this.saveHeld(result.held);
+    this.clear();
+  }
+
+  protected resume(id: string): void {
+    if (this.pending() !== null || this.charging()) return;
+    const result = resumeSale(this.held(), id, this.lines(), new Date(), crypto.randomUUID());
+    if (!result) return;
+    this.holdError.set(null);
+    this.saveHeld(result.held);
+    this.clear();
+    this.lines.set(result.lines);
+  }
+
+  protected discard(id: string): void {
+    this.saveHeld(discardHeld(this.held(), id));
   }
 
   protected focusSearch(): void {

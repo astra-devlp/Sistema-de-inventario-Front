@@ -186,8 +186,33 @@
       <p class="hint">Total (vista previa)</p>
       <p class="sale__total">{{ formatCop(total()) }}</p>
       <button type="button" class="btn btn--primary btn--block" [disabled]="!canCharge()" (click)="openCharge()">Cobrar</button>
+      <button type="button" class="btn btn--outline btn--block" [disabled]="!canHold()" (click)="hold()"
+        title="Aparta este carrito para atender a otro cliente (F8)">Poner en espera</button>
       <button type="button" class="btn btn--outline btn--block" [disabled]="lines().length === 0" (click)="clear()">Vaciar carrito</button>
       <p class="hint">El valor definitivo lo calcula el servidor al cobrar.</p>
+      @if (holdError()) {
+        <p class="alert alert--error" role="alert">{{ holdError() }}</p>
+      }
+      @if (held().length > 0) {
+        <div class="sale__held" aria-label="Ventas en espera">
+          <p class="hint">En espera ({{ held().length }})</p>
+          @for (sale of held(); track sale.id) {
+            <div class="sale__held-item">
+              <div>
+                <strong>{{ sale.label }}</strong>
+                <span class="hint"> · {{ sale.lines.length }} {{ sale.lines.length === 1 ? 'producto' : 'productos' }}
+                  · {{ formatCop(heldTotal(sale)) }} · {{ sale.heldAt | date: 'shortTime' }}</span>
+              </div>
+              <div class="sale__held-actions">
+                <button type="button" class="btn btn--primary btn--sm" [disabled]="pending() !== null || charging()"
+                  (click)="resume(sale.id)">Retomar</button>
+                <button type="button" class="btn btn--outline btn--sm" (click)="discard(sale.id)"
+                  [attr.aria-label]="'Descartar ' + sale.label">Descartar</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
     </aside>
   </div>
 
