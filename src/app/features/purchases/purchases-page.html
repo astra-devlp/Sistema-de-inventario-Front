@@ -1,0 +1,222 @@
+<app-page-header title="Compras" subtitle="Proveedores y recepciones de compra con varios productos. El ajuste manual de existencias sigue en Stock." />
+
+@if (error()) {
+  <p class="auth-error" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="acc-toast" role="status">{{ notice() }}</p>
+}
+
+<section class="grid grid--2 mb-4 purchase-forms">
+  <article class="card">
+    <header class="card__header">
+      <h2 class="card__title">Nuevo proveedor</h2>
+    </header>
+    <div class="card__body">
+      <form class="form-grid" (submit)="$event.preventDefault(); createSupplier()">
+        <div class="field field--full">
+          <label class="label" for="supplier-name">Nombre <span class="required">*</span></label>
+          <input id="supplier-name" class="input" [value]="name()" (input)="name.set($any($event.target).value)" required autocomplete="organization" />
+        </div>
+        <div class="field">
+          <label class="label" for="supplier-phone">Teléfono</label>
+          <input id="supplier-phone" class="input" [value]="phone()" (input)="phone.set($any($event.target).value)" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label class="label" for="supplier-tax">NIT</label>
+          <input id="supplier-tax" class="input" [value]="taxId()" (input)="taxId.set($any($event.target).value)" autocomplete="off" />
+        </div>
+        <div class="field field--full purchase-actions">
+          <button type="submit" class="btn btn--primary">Guardar proveedor</button>
+        </div>
+      </form>
+    </div>
+  </article>
+
+  <article class="card">
+    <header class="card__header">
+      <h2 class="card__title">Recibir una compra</h2>
+    </header>
+    <div class="card__body">
+      <form class="form-grid" (submit)="$event.preventDefault(); receive()">
+        <div class="field">
+          <label class="label" for="order-supplier">Proveedor <span class="required">*</span></label>
+          <select id="order-supplier" class="select" [value]="supplierId() ?? ''" (change)="supplierId.set(+$any($event.target).value || null)">
+            <option value="">Elige</option>
+            @for (supplier of suppliers(); track supplier.id) {
+              <option [value]="supplier.id">{{ supplier.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="order-location">Sede <span class="required">*</span></label>
+          <select id="order-location" class="select" [value]="locationId() ?? ''" (change)="locationId.set(+$any($event.target).value || null)">
+            <option value="">Elige</option>
+            @for (location of locations(); track location.id) {
+              <option [value]="location.id">{{ location.name }}</option>
+            }
+          </select>
+        </div>
+        <div class="field field--full">
+          <span class="label">Productos <span class="required">*</span></span>
+          <div class="purchase-lines">
+            @for (line of lines(); track line.key; let i = $index) {
+              <div class="purchase-line">
+                <select
+                  class="select"
+                  [attr.aria-label]="'Producto del renglón ' + (i + 1)"
+                  [value]="line.productId ?? ''"
+                  (change)="patchLine(line.key, { productId: +$any($event.target).value || null })"
+                >
+                  <option value="">Producto</option>
+                  @for (product of products(); track product.id) {
+                    <option [value]="product.id">{{ product.name }}</option>
+                  }
+                </select>
+                <input
+                  class="input"
+                  type="text"
+                  inputmode="decimal"
+                  [attr.aria-label]="'Cantidad del renglón ' + (i + 1)"
+                  [placeholder]="'Cantidad' + (unitLabel(line.productId) ? ' (' + unitLabel(line.productId) + ')' : '')"
+                  [value]="line.quantity"
+                  (input)="patchLine(line.key, { quantity: $any($event.target).value })"
+                  autocomplete="off"
+                />
+                <input
+                  class="input input--money"
+                  type="text"
+                  inputmode="decimal"
+                  [attr.aria-label]="'Costo unitario del renglón ' + (i + 1)"
+                  placeholder="Costo unitario"
+                  [value]="line.cost"
+                  (input)="patchLine(line.key, { cost: $any($event.target).value })"
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="btn btn--icon btn--danger-hover"
+                  [attr.aria-label]="'Quitar renglón ' + (i + 1)"
+                  [disabled]="lines().length === 1"
+                  (click)="removeLine(line.key)"
+                >
+                  <app-icon name="trash" />
+                </button>
+              </div>
+            }
+          </div>
+          <button type="button" class="btn btn--outline mt-2" [disabled]="lines().length >= maxLines" (click)="addLine()">
+            <app-icon name="plus" /> Agregar producto
+          </button>
+        </div>
+        <div class="field field--full">
+          <label class="label" for="order-invoice">Factura</label>
+          <input id="order-invoice" class="input" [value]="invoice()" (input)="invoice.set($any($event.target).value)" autocomplete="off" />
+        </div>
+        <div class="field field--full purchase-actions">
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">Recibir en stock</button>
+        </div>
+      </form>
+    </div>
+  </article>
+</section>
+
+<section class="card mb-4">
+  <header class="card__header">
+    <h2 class="card__title">Proveedores</h2>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Teléfono</th>
+          <th>NIT</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (supplier of suppliers(); track supplier.id) {
+          <tr>
+            <td>{{ supplier.name }}</td>
+            <td class="text-muted">{{ supplier.phone || '—' }}</td>
+            <td class="text-muted">{{ supplier.tax_id || '—' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="3">
+              <div class="empty-state"><p class="empty-state__title">Aún no hay proveedores</p></div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <header class="card__header">
+    <h2 class="card__title">Compras recibidas</h2>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Sede</th>
+          <th class="col-num">Productos</th>
+          <th>Factura</th>
+          <th>Estado</th>
+          <th><span class="sr-only">Detalle</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (order of orders(); track order.id) {
+          <tr>
+            <td class="text-muted">{{ order.created_at | date: 'dd/MM/yyyy HH:mm' : '-0500' }}</td>
+            <td>{{ order.supplier_name }}</td>
+            <td>{{ order.location_name }}</td>
+            <td class="col-num">{{ order.lines.length }}</td>
+            <td class="text-muted">{{ order.invoice || '—' }}</td>
+            <td>{{ order.status === 'recibida' ? 'Recibida' : order.status }}</td>
+            <td>
+              <button type="button" class="btn btn--ghost" [attr.aria-expanded]="expandedId() === order.id" (click)="toggle(order)">
+                {{ expandedId() === order.id ? 'Ocultar' : 'Ver detalle' }}
+              </button>
+            </td>
+          </tr>
+          @if (expandedId() === order.id) {
+            <tr class="purchase-detail">
+              <td colspan="7">
+                <table class="table">
+                  <thead>
+                    <tr>
+                      <th>Producto</th>
+                      <th class="col-num">Cantidad</th>
+                      <th class="col-num">Costo unitario</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of order.lines; track line.product_id) {
+                      <tr>
+                        <td>{{ line.product_name }}</td>
+                        <td class="col-num">{{ formatQuantity(line.quantity) }}</td>
+                        <td class="col-num">{{ line.unit_cost === null ? '—' : formatMoney(line.unit_cost) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty-state"><p class="empty-state__title">Sin compras recibidas</p></div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
