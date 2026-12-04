@@ -1,11 +1,14 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Modal } from '@shared/ui/modal/modal';
 import {
   PLANS,
   PLAN_END_NOTE,
   PLAN_STATE_LABELS,
+  type Plan,
   bogotaDate,
+  expiryDayForPlan,
   formatDay,
   planBody,
   planState,
@@ -14,7 +17,7 @@ import {
 import { PlatformApi } from '../platform.api';
 import { PlatformCompany } from '../platform.model';
 
-/** Renovar con `PUT /platform/companies/{id}/plan`: plan y vencimiento juntos, o los dos vacíos (sin vencimiento). */
+/** Renovar / desbloquear: eliges el plan y el vencimiento se calcula solo (15 días / mes / año desde hoy). */
 @Component({
   selector: 'app-plan-modal',
   imports: [Modal, ReactiveFormsModule],
@@ -32,9 +35,10 @@ export class PlanModal {
   protected readonly planNote = PLAN_END_NOTE;
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly expiresLabel = signal('');
 
   protected readonly form = new FormGroup({
-    plan: new FormControl('', { nonNullable: true }),
+    plan: new FormControl<Plan>('mensual', { nonNullable: true }),
     expires_on: new FormControl('', { nonNullable: true }),
   });
 
@@ -52,13 +56,18 @@ export class PlanModal {
       const company = this.company();
       untracked(() => {
         this.error.set(null);
-        this.form.reset({ plan: company?.plan ?? '', expires_on: bogotaDate(company?.plan_expires_at) ?? '' });
+        const plan = (company?.plan ?? 'mensual') as Plan;
+        this.form.reset({ plan, expires_on: '' });
+        this.applyPlanExpiry(plan);
       });
     });
+    this.form.controls.plan.valueChanges.pipe(takeUntilDestroyed()).subscribe((plan) => this.applyPlanExpiry(plan));
   }
 
-  protected clear(): void {
-    this.form.reset({ plan: '', expires_on: '' });
+  private applyPlanExpiry(plan: Plan): void {
+    const day = expiryDayForPlan(plan);
+    this.form.controls.expires_on.setValue(day ?? '');
+    this.expiresLabel.set(day ? formatDay(day) : '');
   }
 
   protected submit(): void {

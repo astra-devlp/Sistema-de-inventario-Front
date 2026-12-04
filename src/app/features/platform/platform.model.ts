@@ -50,4 +50,44 @@ export interface TaxBody {
   is_exempt: boolean;
 }
 
+/** Administrador de una empresa (`GET /platform/companies/{id}/admins`). */
+export interface PlatformAdmin {
+  id: number;
+  name: string;
+  email: string;
+}
+
+/** Movimiento del libro de caja de Astra (`/platform/movements`). */
+export type MovementKind = 'ingreso' | 'gasto';
+
+export interface PlatformMovement {
+  id: number;
+  kind: MovementKind;
+  concept: string;
+  quantity: string;
+  unit_amount: string;
+  amount: string;
+  occurred_on: string;
+  note: string | null;
+  company_id: number | null;
+  created_by: number | null;
+  created_at: string;
+}
+
+export interface PlatformLedger {
+  items: PlatformMovement[];
+  ingresos: string;
+  gastos: string;
+  balance: string;
+}
+
+export interface MovementBody {
+  kind: MovementKind;
+  concept: string;
+  quantity: string;
+  unit_amount: string;
+  occurred_on: string;
+  note: string | null;
+}
+
 export type { Tax, Unit };

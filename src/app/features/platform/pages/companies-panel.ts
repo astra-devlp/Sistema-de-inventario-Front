@@ -7,12 +7,13 @@ import { PlatformCompany } from '../platform.model';
 import { CompanyCreateModal } from './company-create-modal';
 import { CompanyEditModal } from './company-edit-modal';
 import { PlanModal } from './plan-modal';
+import { ResetAdminPasswordModal } from './reset-admin-password-modal';
 
-type CompaniesModal = 'create' | 'edit' | 'plan' | null;
+type CompaniesModal = 'create' | 'edit' | 'plan' | 'reset' | null;
 
 @Component({
   selector: 'app-companies-panel',
-  imports: [Icon, CompanyCreateModal, CompanyEditModal, PlanModal],
+  imports: [Icon, CompanyCreateModal, CompanyEditModal, PlanModal, ResetAdminPasswordModal],
   templateUrl: './companies-panel.html',
 })
 export class CompaniesPanel {
@@ -58,6 +59,11 @@ export class CompaniesPanel {
   protected openPlan(company: PlatformCompany): void {
     this.selected.set(company);
     this.modal.set('plan');
+  }
+
+  protected openReset(company: PlatformCompany): void {
+    this.selected.set(company);
+    this.modal.set('reset');
   }
 
   protected close(): void {

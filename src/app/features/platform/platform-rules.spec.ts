@@ -6,6 +6,7 @@ import {
   companyPatchBody,
   createCompanyBody,
   expiryAt,
+  expiryDayForPlan,
   formatDay,
   normalizeNit,
   planBody,
@@ -53,8 +54,9 @@ describe('planBody', () => {
     });
   });
 
-  it('uno solo es un error: van juntos', () => {
-    expect(planBody('mensual', '').ok).toBe(false);
+  it('sin fecha calcula el vencimiento según el plan; sin plan y con fecha es error', () => {
+    expect(planBody('mensual', '').ok).toBe(true);
+    expect(planBody('prueba', '').ok).toBe(true);
     expect(planBody('', '2026-12-31').ok).toBe(false);
   });
 
@@ -73,6 +75,14 @@ describe('planBody', () => {
     expect(bogotaDate('2026-03-11T02:00:00Z')).toBe('2026-03-10');
     expect(bogotaDate(null)).toBeNull();
     expect(bogotaDate('no es fecha')).toBeNull();
+  });
+});
+
+describe('expiryDayForPlan', () => {
+  it('prueba +15 días, mensual +1 mes, anual +1 año desde el día de alta', () => {
+    expect(expiryDayForPlan('prueba', '2026-11-24')).toBe('2026-12-09');
+    expect(expiryDayForPlan('mensual', '2026-11-24')).toBe('2026-12-24');
+    expect(expiryDayForPlan('anual', '2026-11-24')).toBe('2027-11-24');
   });
 });
 
@@ -125,9 +135,9 @@ describe('createCompanyBody', () => {
     });
   });
 
-  it('exige plan y vencimiento', () => {
+  it('exige plan; sin fecha calcula el vencimiento del plan', () => {
     expect(createCompanyBody({ ...form, plan: '' }, 'Clave-1234').ok).toBe(false);
-    expect(createCompanyBody({ ...form, expires_on: '' }, 'Clave-1234').ok).toBe(false);
+    expect(createCompanyBody({ ...form, expires_on: '' }, 'Clave-1234').ok).toBe(true);
   });
 
   it('valida nombre, NIT, correo y largo de la contraseña (8 a 128)', () => {

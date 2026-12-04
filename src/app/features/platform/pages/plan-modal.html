@@ -5,28 +5,24 @@
       <p class="auth-error" role="alert">{{ error() }}</p>
     }
     <div class="field">
-      <label class="label" for="pm-plan">Plan</label>
+      <label class="label" for="pm-plan">Plan nuevo <span class="required">*</span></label>
       <select id="pm-plan" class="select" formControlName="plan">
-        <option value="">Sin plan</option>
         @for (plan of plans; track plan.value) {
           <option [value]="plan.value">{{ plan.label }}</option>
         }
       </select>
     </div>
     <div class="field">
-      <label class="label" for="pm-expires">Vencimiento</label>
-      <input id="pm-expires" class="input" type="date" formControlName="expires_on" />
+      <label class="label" for="pm-expires">Nuevo vencimiento</label>
+      <input id="pm-expires" class="input" type="text" [value]="expiresLabel()" disabled />
     </div>
-    <p class="hint">
-      {{ planNote }} Plan y vencimiento van juntos: déjalos los dos vacíos para que la empresa no venza nunca.
-    </p>
-    <button type="button" class="btn btn--outline" (click)="clear()">Dejar sin vencimiento</button>
+    <p class="hint">{{ planNote }} Al guardar, la empresa queda desbloqueada hasta esa fecha.</p>
   </form>
 
   <div modal-footer>
     <button type="button" class="btn btn--outline" (click)="closed.emit()">Cancelar</button>
     <button type="button" class="btn btn--primary" [disabled]="submitting()" (click)="submit()">
-      {{ submitting() ? 'Guardando…' : 'Guardar plan' }}
+      {{ submitting() ? 'Guardando…' : 'Renovar / desbloquear' }}
     </button>
   </div>
 </app-modal>

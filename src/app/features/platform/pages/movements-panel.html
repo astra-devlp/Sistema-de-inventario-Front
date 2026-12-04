@@ -1,0 +1,153 @@
+<section class="card">
+  <div class="toolbar">
+    <h2 class="acc-panel__title">Movimientos</h2>
+  </div>
+  <p class="hint" style="margin: 0 16px 16px">
+    Ejemplo: 6 publicidades de $10.000 → total $60.000. Elige gasto o ingreso, cantidad y valor unitario.
+  </p>
+
+  @if (notice()) {
+    <p class="acc-toast" role="status" style="margin: 16px">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="auth-error" role="alert" style="margin: 16px">{{ error() }}</p>
+  }
+
+  @if (ledger(); as book) {
+    <div class="toolbar" style="gap: 24px; flex-wrap: wrap; margin: 0 16px 16px">
+      <div>
+        <span class="text-muted">Ingresos</span>
+        <strong style="display: block">{{ formatCop(book.ingresos) }}</strong>
+      </div>
+      <div>
+        <span class="text-muted">Gastos</span>
+        <strong style="display: block">{{ formatCop(book.gastos) }}</strong>
+      </div>
+      <div>
+        <span class="text-muted">Balance</span>
+        <strong style="display: block">{{ formatCop(book.balance) }}</strong>
+      </div>
+    </div>
+  }
+
+  <form class="form-grid" style="padding: 0 16px 16px" autocomplete="off" [formGroup]="form" (submit)="$event.preventDefault(); submit()">
+    <div class="field">
+      <label class="label" for="mv-kind">Tipo <span class="required">*</span></label>
+      <select id="mv-kind" class="select" formControlName="kind">
+        <option value="gasto">Gasto</option>
+        <option value="ingreso">Ingreso</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="mv-concept">Concepto <span class="required">*</span></label>
+      <input
+        id="mv-concept"
+        class="input"
+        type="text"
+        maxlength="100"
+        placeholder="Ej. Publicidad Meta, dominio .com, plan mensual…"
+        formControlName="concept"
+      />
+      <p class="hint">Texto libre: escribe lo que sea (publicidad, dominio, cobro, etc.).</p>
+    </div>
+
+    <div class="field">
+      <label class="label" for="mv-qty">Cantidad <span class="required">*</span></label>
+      <input id="mv-qty" class="input" type="text" inputmode="numeric" formControlName="quantity" />
+    </div>
+    <div class="field">
+      <label class="label" for="mv-unit">Valor unitario <span class="required">*</span></label>
+      <input
+        id="mv-unit"
+        class="input"
+        type="text"
+        inputmode="decimal"
+        [value]="unitDisplay()"
+        (input)="onUnitInput($any($event.target).value)"
+      />
+      @if (previewTotal(); as total) {
+        <p class="hint">Total: {{ total }}</p>
+      }
+    </div>
+    <div class="field">
+      <label class="label" for="mv-day">Fecha <span class="required">*</span></label>
+      <input id="mv-day" class="input" type="date" formControlName="occurred_on" />
+    </div>
+    <div class="field field--full">
+      <label class="label" for="mv-note">Nota</label>
+      <input id="mv-note" class="input" type="text" maxlength="500" formControlName="note" />
+    </div>
+    <div class="field field--full" style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button type="submit" class="btn btn--primary" [disabled]="submitting()">
+        @if (editingId() === null) {
+          <app-icon name="plus" />
+        } @else {
+          <app-icon name="edit" />
+        }
+        @if (submitting()) {
+          Guardando…
+        } @else if (editingId() === null) {
+          Registrar movimiento
+        } @else {
+          Guardar cambios
+        }
+      </button>
+      @if (editingId() !== null) {
+        <button type="button" class="btn btn--outline" [disabled]="submitting()" (click)="cancelEdit()">Cancelar</button>
+      }
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Tipo</th>
+          <th>Concepto</th>
+          <th>Cantidad</th>
+          <th>Unitario</th>
+          <th>Total</th>
+          <th class="col-actions">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of ledger()?.items ?? []; track row.id) {
+          <tr>
+            <td>{{ formatDay(row.occurred_on) }}</td>
+            <td>
+              <span class="badge" [class]="row.kind === 'ingreso' ? 'badge badge--success' : 'badge badge--danger'">
+                {{ row.kind === 'ingreso' ? 'Ingreso' : 'Gasto' }}
+              </span>
+            </td>
+            <td>
+              {{ row.concept }}
+              @if (row.note) {
+                <span class="text-muted"> · {{ row.note }}</span>
+              }
+            </td>
+            <td class="text-mono">{{ formatQuantity(row.quantity) }}</td>
+            <td>{{ formatCop(row.unit_amount) }}</td>
+            <td><strong>{{ formatCop(row.amount) }}</strong></td>
+            <td class="col-actions">
+              <button type="button" class="btn btn--icon" aria-label="Editar" [disabled]="submitting()" (click)="startEdit(row)">
+                <app-icon name="edit" />
+              </button>
+              <button type="button" class="btn btn--icon" aria-label="Eliminar" [disabled]="submitting()" (click)="remove(row)">
+                <app-icon name="trash" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7">
+              <div class="empty-state">
+                <p class="empty-state__title">{{ loading() ? 'Cargando movimientos…' : 'Sin movimientos aún' }}</p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

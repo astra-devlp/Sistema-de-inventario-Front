@@ -1,32 +1,6 @@
 <app-page-header
-  title="Plataforma"
-  subtitle="Operación del software: empresas y planes, unidades de medida y tarifas de IVA."
+  title="Empresas y planes"
+  subtitle="Prueba de 15 días, mensual o anual. Al vencer se bloquea el negocio hasta que lo renueves."
 />
 
-<div class="platform__tabs" role="tablist" aria-label="Secciones de plataforma">
-  @for (item of tabs; track item.id) {
-    <button
-      type="button"
-      role="tab"
-      class="btn"
-      [class.btn--primary]="tab() === item.id"
-      [class.btn--outline]="tab() !== item.id"
-      [attr.aria-selected]="tab() === item.id"
-      (click)="tab.set(item.id)"
-    >
-      {{ item.label }}
-    </button>
-  }
-</div>
-
-@switch (tab()) {
-  @case ('companies') {
-    <app-companies-panel />
-  }
-  @case ('units') {
-    <app-units-panel />
-  }
-  @case ('taxes') {
-    <app-taxes-panel />
-  }
-}
+<app-companies-panel />

@@ -4,15 +4,29 @@ import type { Company } from '@core/company/company.model';
 import { UNIT_TYPES, UnitType } from '@features/products/catalog.model';
 import { CompanyCreateBody, CompanyPatchBody, Plan, PlanBody, TaxBody, UnitBody } from './platform.model';
 
+export type { Plan };
+
 export const PLANS: { value: Plan; label: string }[] = [
-  { value: 'prueba', label: 'Prueba' },
+  { value: 'prueba', label: 'Prueba (15 días)' },
   { value: 'mensual', label: 'Mensual' },
   { value: 'anual', label: 'Anual' },
 ];
 
-export const PLAN_LABELS: Record<Plan, string> = { prueba: 'Prueba', mensual: 'Mensual', anual: 'Anual' };
+export const PLAN_LABELS: Record<Plan, string> = {
+  prueba: 'Prueba (15 días)',
+  mensual: 'Mensual',
+  anual: 'Anual',
+};
 
-export const PLAN_END_NOTE = 'El plan vence al final del día (hora de Bogotá) de esa fecha.';
+/** Duración fija desde el día de alta/renovación (calendario de Bogotá). */
+export const PLAN_LENGTH: Record<Plan, { days?: number; months?: number; years?: number }> = {
+  prueba: { days: 15 },
+  mensual: { months: 1 },
+  anual: { years: 1 },
+};
+
+export const PLAN_END_NOTE =
+  'El plan vence al final del día (hora de Bogotá). Tres días y un día antes se envía un recordatorio al Administrador de la empresa.';
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -75,20 +89,41 @@ export function expiryAt(day: string): string {
   return `${day}T23:59:59-05:00`;
 }
 
+/** Hoy en Bogotá como `YYYY-MM-DD` (Colombia sin horario de verano: UTC−5). */
+export function bogotaToday(now: Date = new Date()): string {
+  return new Date(now.getTime() - 5 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * Día de vencimiento según el plan, contado desde `fromDay` (Bogotá).
+ * Prueba = +15 días; mensual = +1 mes; anual = +1 año (calendario).
+ */
+export function expiryDayForPlan(plan: Plan, fromDay: string = bogotaToday()): string | null {
+  if (!isValidDay(fromDay)) return null;
+  const [y, m, d] = fromDay.split('-').map(Number);
+  const start = new Date(Date.UTC(y, m - 1, d));
+  const length = PLAN_LENGTH[plan];
+  if (length.days) start.setUTCDate(start.getUTCDate() + length.days);
+  if (length.months) start.setUTCMonth(start.getUTCMonth() + length.months);
+  if (length.years) start.setUTCFullYear(start.getUTCFullYear() + length.years);
+  return start.toISOString().slice(0, 10);
+}
+
 const PLAN_VALUES = new Set<string>(PLANS.map((p) => p.value));
 
 /**
- * Cuerpo de la renovación: plan y vencimiento van juntos. Los dos vacíos dejan la empresa sin vencimiento (ambos
- * `null`); uno solo es un error, como el 422 del back.
+ * Cuerpo de la renovación: el plan fija el vencimiento (15 días / 1 mes / 1 año desde hoy).
+ * Los dos vacíos dejan la empresa sin vencimiento (ambos `null`); solo para casos excepcionales.
  */
 export function planBody(plan: string, day: string): Result<PlanBody> {
   const hasPlan = plan.trim() !== '';
   const hasDay = day.trim() !== '';
   if (!hasPlan && !hasDay) return { ok: true, value: { plan: null, plan_expires_at: null } };
-  if (hasPlan !== hasDay) return { ok: false, error: 'El plan y su vencimiento van juntos: elige los dos o deja los dos vacíos' };
+  if (!hasPlan) return { ok: false, error: 'Elige un plan' };
   if (!PLAN_VALUES.has(plan)) return { ok: false, error: 'Elige un plan válido' };
-  if (!isValidDay(day)) return { ok: false, error: 'Elige una fecha de vencimiento válida' };
-  return { ok: true, value: { plan: plan as Plan, plan_expires_at: expiryAt(day) } };
+  const resolved = hasDay ? day.trim() : expiryDayForPlan(plan as Plan);
+  if (!resolved || !isValidDay(resolved)) return { ok: false, error: 'No se pudo calcular el vencimiento del plan' };
+  return { ok: true, value: { plan: plan as Plan, plan_expires_at: expiryAt(resolved) } };
 }
 
 // ---- Empresa ---------------------------------------------------------------------------------------------
@@ -127,10 +162,10 @@ export function createCompanyBody(input: CompanyCreateInput, adminPassword: stri
   if (!name) return { ok: false, error: 'El nombre comercial es obligatorio' };
   const nit = normalizeNit(input.tax_id);
   if (!nit.ok) return nit;
-  if (!input.plan.trim() || !input.expires_on.trim()) {
-    return { ok: false, error: 'El plan y su vencimiento son obligatorios al crear la empresa' };
+  if (!input.plan.trim()) {
+    return { ok: false, error: 'El plan es obligatorio al crear la empresa' };
   }
-  const plan = planBody(input.plan, input.expires_on);
+  const plan = planBody(input.plan, input.expires_on.trim() || expiryDayForPlan(input.plan as Plan) || '');
   if (!plan.ok) return plan;
   const adminName = input.admin_name.trim();
   if (!adminName) return { ok: false, error: 'El nombre del Administrador es obligatorio' };

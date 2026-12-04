@@ -40,10 +40,10 @@
       </select>
     </div>
     <div class="field">
-      <label class="label" for="cc-expires">Vencimiento <span class="required">*</span></label>
-      <input id="cc-expires" class="input" type="date" formControlName="expires_on" />
+      <label class="label" for="cc-expires">Vencimiento</label>
+      <input id="cc-expires" class="input" type="text" [value]="expiresLabel()" disabled />
     </div>
-    <p class="hint field--full">{{ planNote }}</p>
+    <p class="hint field--full">{{ planNote }} Se calcula solo según el plan (prueba 15 días, mensual o anual).</p>
 
     <h3 class="form-section-title field--full">Primer Administrador</h3>
     <div class="field">
