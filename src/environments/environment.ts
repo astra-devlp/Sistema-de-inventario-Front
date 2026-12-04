@@ -4,5 +4,5 @@ export const environment = {
   apiUrl: '/api',
   /** Solo dígitos con indicativo (CO). Vacío: se oculta el botón de WhatsApp. */
   supportWhatsapp: '573135600641',
-  supportEmail: 'alejandramejiap29@gmail.com',
+  supportEmail: 'astra.dev.tech@gmail.com',
 };
