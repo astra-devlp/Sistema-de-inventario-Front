@@ -11,7 +11,7 @@ import { CashRegistersApi, LocationsApi } from '@features/locations/locations.ap
 import { UsersApi } from '@features/users/users.api';
 import { Modal } from '@shared/ui/modal/modal';
 import { PageHeader } from '@shared/ui/page-header/page-header';
-import { OpenConflict, isNoCurrentShift, openShiftConflict } from '../../shift-rules';
+import { OpenConflict, isNoCurrentShift, mergeShiftPages, openShiftConflict } from '../../shift-rules';
 import { ShiftApi } from '../../shift.api';
 import { Shift } from '../../shift.model';
 import { CloseShiftModal, CloseTarget } from './close-shift-modal';
@@ -199,7 +199,7 @@ export class ShiftPage {
   private fetchList(offset: number): void {
     this.api.list({ status: this.statusFilter(), limit: PAGE_SIZE, offset }).subscribe({
       next: (page) => {
-        this.shifts.set(offset === 0 ? page : [...this.shifts(), ...page]);
+        this.shifts.set(offset === 0 ? page : mergeShiftPages(this.shifts(), page));
         this.hasMore.set(page.length === PAGE_SIZE);
       },
       error: (err: unknown) => this.error.set(httpErrorMessage(err, 'No se pudieron cargar los turnos')),

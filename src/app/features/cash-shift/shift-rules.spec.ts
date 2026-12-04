@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { differenceInfo, expectedNote, isNoCurrentShift, openShiftConflict } from './shift-rules';
+import { differenceInfo, expectedNote, isNoCurrentShift, mergeShiftPages, openShiftConflict } from './shift-rules';
+import { Shift } from './shift.model';
+
+const shiftWith = (id: number): Shift => ({ id, status: 'cerrado' }) as Shift;
 
 const httpError = (status: number, detail?: unknown) => new HttpErrorResponse({ status, error: { detail } });
 
@@ -72,5 +75,24 @@ describe('expectedNote', () => {
     expect(expectedNote('5000.00')).toBeNull();
     expect(expectedNote('0.00')).toBeNull();
     expect(expectedNote(null)).toBeNull();
+  });
+});
+
+describe('mergeShiftPages (paginación de más de 100 turnos)', () => {
+  it('añade la página nueva al final, en el orden que llega', () => {
+    const merged = mergeShiftPages([shiftWith(300), shiftWith(299)], [shiftWith(298), shiftWith(297)]);
+    expect(merged.map((s) => s.id)).toEqual([300, 299, 298, 297]);
+  });
+
+  it('si se abrió un turno entre dos páginas, la fila que se corrió no se repite', () => {
+    // Antes de abrir el turno 301 la página 1 terminaba en 299; ahora la página 2 empieza otra vez en 299.
+    const merged = mergeShiftPages([shiftWith(300), shiftWith(299)], [shiftWith(299), shiftWith(298)]);
+    expect(merged.map((s) => s.id)).toEqual([300, 299, 298]);
+  });
+
+  it('una página vacía no cambia nada y no modifica la lista original', () => {
+    const loaded = [shiftWith(2), shiftWith(1)];
+    expect(mergeShiftPages(loaded, [])).toEqual(loaded);
+    expect(loaded).toHaveLength(2);
   });
 });
