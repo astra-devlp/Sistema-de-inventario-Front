@@ -504,6 +504,210 @@
                 <option value="produccion">Producción</option>
               </select>
             </div>
+
+          <h4 class="cfg-panel__subtitle">Resolución de numeración (la entrega la DIAN)</h4>
+          @if (dianNumbering(); as num) {
+            <p class="hint">
+              Próxima factura: <strong>{{ num.next }}</strong>
+              @if (num.remaining !== null) { · quedan {{ num.remaining }} números }
+              @if (num.daysLeft !== null) { · vence en {{ num.daysLeft }} días }
+            </p>
+            @if (num.warning) {
+              <p class="auth-error" role="alert">{{ num.warning }}</p>
+            }
+          }
+          <div class="cfg-panel__body form-grid account-grid">
+            <div class="field">
+              <label class="label" for="cfg-dian-res-number">Número de resolución</label>
+              <input
+                id="cfg-dian-res-number"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().number"
+                (ngModelChange)="patchResolution({ number: $event })"
+                placeholder="18760000001"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-prefix">Prefijo</label>
+              <input
+                id="cfg-dian-res-prefix"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().prefix"
+                (ngModelChange)="patchResolution({ prefix: $event })"
+                placeholder="SETT"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-from">Desde (número)</label>
+              <input
+                id="cfg-dian-res-from"
+                class="input"
+                type="text" inputmode="numeric"
+                [ngModel]="dianResolution().from"
+                (ngModelChange)="patchResolution({ from: $event })"
+                placeholder="1"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-to">Hasta (número)</label>
+              <input
+                id="cfg-dian-res-to"
+                class="input"
+                type="text" inputmode="numeric"
+                [ngModel]="dianResolution().to"
+                (ngModelChange)="patchResolution({ to: $event })"
+                placeholder="5000"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-validFrom">Vigente desde</label>
+              <input
+                id="cfg-dian-res-validFrom"
+                class="input"
+                type="date"
+                [ngModel]="dianResolution().validFrom"
+                (ngModelChange)="patchResolution({ validFrom: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-validTo">Vigente hasta</label>
+              <input
+                id="cfg-dian-res-validTo"
+                class="input"
+                type="date"
+                [ngModel]="dianResolution().validTo"
+                (ngModelChange)="patchResolution({ validTo: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-technicalKey">Clave técnica</label>
+              <input
+                id="cfg-dian-res-technicalKey"
+                class="input"
+                type="password" autocomplete="off"
+                [ngModel]="dianResolution().technicalKey"
+                (ngModelChange)="patchResolution({ technicalKey: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-testSetId">TestSetId (habilitación)</label>
+              <input
+                id="cfg-dian-res-testSetId"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().testSetId"
+                (ngModelChange)="patchResolution({ testSetId: $event })"
+                placeholder=""
+              />
+            </div>
+          </div>
+          </div>
+
+          <h4 class="cfg-panel__subtitle">Resolución de numeración (la entrega la DIAN)</h4>
+          @if (dianNumbering(); as num) {
+            <p class="hint">
+              Próxima factura: <strong>{{ num.next }}</strong>
+              @if (num.remaining !== null) { · quedan {{ num.remaining }} números }
+              @if (num.daysLeft !== null) { · vence en {{ num.daysLeft }} días }
+            </p>
+            @if (num.warning) {
+              <p class="auth-error" role="alert">{{ num.warning }}</p>
+            }
+          }
+          <div class="cfg-panel__body form-grid account-grid">
+            <div class="field">
+              <label class="label" for="cfg-dian-res-number">Número de resolución</label>
+              <input
+                id="cfg-dian-res-number"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().number"
+                (ngModelChange)="patchResolution({ number: $event })"
+                placeholder="18760000001"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-prefix">Prefijo</label>
+              <input
+                id="cfg-dian-res-prefix"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().prefix"
+                (ngModelChange)="patchResolution({ prefix: $event })"
+                placeholder="SETT"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-from">Desde (número)</label>
+              <input
+                id="cfg-dian-res-from"
+                class="input"
+                type="text" inputmode="numeric"
+                [ngModel]="dianResolution().from"
+                (ngModelChange)="patchResolution({ from: $event })"
+                placeholder="1"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-to">Hasta (número)</label>
+              <input
+                id="cfg-dian-res-to"
+                class="input"
+                type="text" inputmode="numeric"
+                [ngModel]="dianResolution().to"
+                (ngModelChange)="patchResolution({ to: $event })"
+                placeholder="5000"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-validFrom">Vigente desde</label>
+              <input
+                id="cfg-dian-res-validFrom"
+                class="input"
+                type="date"
+                [ngModel]="dianResolution().validFrom"
+                (ngModelChange)="patchResolution({ validFrom: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-validTo">Vigente hasta</label>
+              <input
+                id="cfg-dian-res-validTo"
+                class="input"
+                type="date"
+                [ngModel]="dianResolution().validTo"
+                (ngModelChange)="patchResolution({ validTo: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-technicalKey">Clave técnica</label>
+              <input
+                id="cfg-dian-res-technicalKey"
+                class="input"
+                type="password" autocomplete="off"
+                [ngModel]="dianResolution().technicalKey"
+                (ngModelChange)="patchResolution({ technicalKey: $event })"
+                placeholder=""
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="cfg-dian-res-testSetId">TestSetId (habilitación)</label>
+              <input
+                id="cfg-dian-res-testSetId"
+                class="input"
+                type="text"
+                [ngModel]="dianResolution().testSetId"
+                (ngModelChange)="patchResolution({ testSetId: $event })"
+                placeholder=""
+              />
+            </div>
           </div>
 
           <div class="cfg-panel__foot">

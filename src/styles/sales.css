@@ -328,3 +328,16 @@
 .sale .table {
   min-width: 0;
 }
+
+/* Documentos DIAN de la venta: datos a la izquierda, acción a la derecha. */
+.dian-doc {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.dian-doc small {
+  display: block;
+  word-break: break-all;
+}

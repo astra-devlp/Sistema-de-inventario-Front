@@ -89,20 +89,26 @@
     <p class="auth-error" role="alert">{{ dianError() }}</p>
   }
   @if (invoice(); as inv) {
-    <p>
-      {{ inv.document_number }} · {{ inv.issue_date }}
-      @if (isTrial(inv)) {
-        <span class="badge badge--warning">Modo prueba · no enviada a la DIAN</span>
-      } @else {
-        <span class="badge badge--success">{{ inv.status }}</span>
+    <ul class="charge__results">
+      @for (doc of documents(); track doc.track_id) {
+        <li class="dian-doc">
+          <span>
+            {{ doc.document_type === 'invoice' ? 'Factura' : 'Nota crédito' }} {{ doc.document_number }} · {{ doc.issue_date }}
+            @if (isTrial(doc)) {
+              <span class="badge badge--warning">Modo prueba · no enviada a la DIAN</span>
+            } @else {
+              <span class="badge badge--success">{{ doc.status }}</span>
+            }
+            <small class="hint">{{ doc.document_type === 'invoice' ? 'CUFE' : 'CUDE' }}: {{ doc.cufe }}</small>
+          </span>
+          @if (canInvoice) {
+            <button type="button" class="btn btn--outline btn--sm" [disabled]="dianBusy()" (click)="refreshStatus(doc)">Consultar estado</button>
+          }
+        </li>
       }
-    </p>
-    @if (creditNotes().length > 0) {
-      <ul class="charge__results">
-        @for (note of creditNotes(); track note.track_id) {
-          <li>Nota crédito {{ note.document_number }} · {{ note.issue_date }}</li>
-        }
-      </ul>
+    </ul>
+    @if (canInvoice && !creditNoteAllowed() && creditNotes().length === 0) {
+      <p class="hint">Para emitir la nota crédito primero anula la venta o devuélvela completa.</p>
     }
   } @else {
     <p class="hint">Esta venta no tiene factura electrónica.</p>
@@ -112,7 +118,7 @@
     @if (canInvoice && !isVoided() && !invoice()) {
       <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueInvoice()">Facturar electrónicamente</button>
     }
-    @if (canInvoice && invoice()) {
+    @if (canInvoice && creditNoteAllowed()) {
       <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueCreditNote()">Nota crédito</button>
     }
     <button type="button" class="btn btn--primary" (click)="returnOpen.set(true)">Devolver</button>

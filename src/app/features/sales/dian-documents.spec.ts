@@ -1,4 +1,4 @@
-import { DianDocument, creditNotesOf, invoiceOf, isTrialDocument } from './dian-documents';
+import { DianDocument, canCreditNote, creditNotesOf, invoiceOf, isTrialDocument } from './dian-documents';
 
 function doc(partial: Partial<DianDocument>): DianDocument {
   return {
@@ -34,5 +34,14 @@ describe('documentos DIAN de una venta', () => {
     expect(isTrialDocument(doc({ mode: 'stub' }))).toBe(true);
     expect(isTrialDocument(doc({ mode: null }))).toBe(true);
     expect(isTrialDocument(doc({ mode: 'live' }))).toBe(false);
+  });
+
+  it('la nota crédito solo cuando la venta ya no vale y una sola vez', () => {
+    const invoice = [doc({})];
+    expect(canCreditNote([], true, false)).toBe(false); // sin factura
+    expect(canCreditNote(invoice, false, false)).toBe(false); // venta vigente
+    expect(canCreditNote(invoice, true, false)).toBe(true); // anulada
+    expect(canCreditNote(invoice, false, true)).toBe(true); // devuelta completa
+    expect(canCreditNote([...invoice, doc({ document_type: 'credit_note' })], true, false)).toBe(false);
   });
 });

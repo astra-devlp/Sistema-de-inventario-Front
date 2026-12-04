@@ -6,7 +6,7 @@ import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { UsersApi } from '@features/users/users.api';
 import { formatQuantity } from '../../../stock/quantity';
-import { DianDocument, DianDocumentsApi, creditNotesOf, invoiceOf, isTrialDocument } from '../../dian-documents';
+import { DianDocument, DianDocumentsApi, canCreditNote, creditNotesOf, invoiceOf, isTrialDocument } from '../../dian-documents';
 import { ReturnCreated, SaleReturn } from '../../return.model';
 import { Sale } from '../../sale.model';
 import { SalesApi } from '../../sales.api';
@@ -57,6 +57,9 @@ export class SaleDetail {
   protected readonly dianBusy = signal(false);
   protected readonly invoice = computed(() => invoiceOf(this.documents()));
   protected readonly creditNotes = computed(() => creditNotesOf(this.documents()));
+  protected readonly creditNoteAllowed = computed(() =>
+    canCreditNote(this.documents(), this.isVoided(), this.sale().fully_returned),
+  );
   protected readonly isTrial = isTrialDocument;
   /** Solo el Administrador emite; la API igual lo vuelve a comprobar. */
   protected readonly canInvoice = this.auth.hasRole(COMPANY_ADMIN_ROLE);
@@ -111,6 +114,23 @@ export class SaleDetail {
 
   protected issueCreditNote(): void {
     this.emitDian(this.dianApi.creditNote(this.sale().id), 'Nota crédito generada.');
+  }
+
+  protected refreshStatus(doc: DianDocument): void {
+    if (!doc.track_id || this.dianBusy()) return;
+    this.dianBusy.set(true);
+    this.dianError.set(null);
+    this.dianApi.refreshStatus(doc.track_id).subscribe({
+      next: (updated) => {
+        this.dianBusy.set(false);
+        this.notice.set(`Estado de ${updated.document_number}: ${updated.status}.`);
+        this.loadDocuments(this.sale().id);
+      },
+      error: (err) => {
+        this.dianBusy.set(false);
+        this.dianError.set(httpErrorMessage(err, 'No se pudo consultar el estado'));
+      },
+    });
   }
 
   private emitDian(request: ReturnType<DianDocumentsApi['invoice']>, done: string): void {

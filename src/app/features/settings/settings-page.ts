@@ -7,7 +7,14 @@ import { CompanyService } from '@core/company/company.service';
 import { CatalogApi } from '@features/products/catalog.api';
 import type { Tax } from '@features/products/catalog.model';
 import { Icon } from '@shared/ui/icon/icon';
-import { DianApi, type DianConfig } from './dian.api';
+import {
+  DianApi,
+  EMPTY_RESOLUTION,
+  resolutionFromConfig,
+  resolutionPayload,
+  type DianConfig,
+  type DianResolutionForm,
+} from './dian.api';
 import {
   DEFAULT_DEVICES,
   type DeviceId,
@@ -36,6 +43,13 @@ export class SettingsPage {
   private readonly dianApi = inject(DianApi);
   private readonly current = readSettings();
   private serverDian: DianConfig | null = null;
+  protected readonly dianResolution = signal<DianResolutionForm>({ ...EMPTY_RESOLUTION });
+  protected readonly dianNumbering = signal<{
+    next: string | null;
+    remaining: number | null;
+    daysLeft: number | null;
+    warning: string | null;
+  } | null>(null);
 
   protected readonly user = this.auth.user;
   /** Administrador de la empresa: edita la plantilla y los datos de la empresa (en Mi cuenta). */
@@ -157,6 +171,13 @@ export class SettingsPage {
 
   private applyServerDian(cfg: DianConfig): void {
     this.serverDian = cfg;
+    this.dianResolution.set(resolutionFromConfig(cfg));
+    this.dianNumbering.set({
+      next: cfg.next_invoice_number ?? null,
+      remaining: cfg.remaining_invoice_numbers ?? null,
+      daysLeft: cfg.resolution_days_left ?? null,
+      warning: cfg.numbering_warning ?? null,
+    });
     this.devices.update((current) => ({
       ...current,
       dian: {
@@ -221,6 +242,10 @@ export class SettingsPage {
     this.ticket.update((current) => ({ ...current, ...partial }));
   }
 
+  protected patchResolution(partial: Partial<DianResolutionForm>): void {
+    this.dianResolution.update((current) => ({ ...current, ...partial }));
+  }
+
   protected patchDian(partial: Partial<DevicesConfig['dian']>): void {
     this.devices.update((current) => ({
       ...current,
@@ -280,14 +305,7 @@ export class SettingsPage {
       dv: this.serverDian?.dv ?? null,
       software_id: dian.softwareId.trim() || null,
       software_pin: dian.softwarePin.trim() || null,
-      test_set_id: this.serverDian?.test_set_id ?? null,
-      resolution_number: this.serverDian?.resolution_number ?? null,
-      resolution_prefix: this.serverDian?.resolution_prefix ?? null,
-      resolution_from: this.serverDian?.resolution_from ?? null,
-      resolution_to: this.serverDian?.resolution_to ?? null,
-      resolution_valid_from: this.serverDian?.resolution_valid_from ?? null,
-      resolution_valid_to: this.serverDian?.resolution_valid_to ?? null,
-      technical_key: this.serverDian?.technical_key ?? null,
+      ...resolutionPayload(this.dianResolution()),
     };
     this.dianApi.saveConfig(payload).subscribe({
       next: (cfg) => {

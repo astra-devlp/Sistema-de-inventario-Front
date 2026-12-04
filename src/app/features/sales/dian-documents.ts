@@ -36,6 +36,14 @@ export function isTrialDocument(doc: DianDocument): boolean {
   return doc.mode !== 'live';
 }
 
+/**
+ * La nota crédito anula la factura completa: solo si hay factura, aún no tiene nota y la venta ya no vale
+ * (anulada o devuelta del todo). El back aplica la misma regla (409 `dian_sale_still_valid`).
+ */
+export function canCreditNote(documents: readonly DianDocument[], saleVoided: boolean, fullyReturned: boolean): boolean {
+  return invoiceOf(documents) !== null && creditNotesOf(documents).length === 0 && (saleVoided || fullyReturned);
+}
+
 @Injectable({ providedIn: 'root' })
 export class DianDocumentsApi {
   private readonly http = inject(HttpClient);
@@ -46,6 +54,11 @@ export class DianDocumentsApi {
 
   invoice(saleId: number): Observable<DianDocument> {
     return this.http.post<DianDocument>(`${API_URL}/dian/sales/${saleId}/invoice`, {});
+  }
+
+  /** Pregunta al servicio por el estado del documento y lo guarda. */
+  refreshStatus(trackId: string): Observable<DianDocument> {
+    return this.http.post<DianDocument>(`${API_URL}/dian/documents/${encodeURIComponent(trackId)}/status`, {});
   }
 
   creditNote(saleId: number): Observable<DianDocument> {
