@@ -1,0 +1,73 @@
+<app-page-header title="Dashboard" subtitle="Ventas netas (ventas completadas menos devoluciones). No reemplaza el informe diario ni el inicio de la caja." />
+
+@if (error()) {
+  <p class="auth-error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <section class="grid grid--4 mb-4" aria-busy="true">
+    <div class="card stat"><div><p class="stat__label">Hoy</p><p class="stat__value">…</p><p class="hint">Cargando…</p></div></div>
+    <div class="card stat"><div><p class="stat__label">Semana</p><p class="stat__value">…</p><p class="hint">Cargando…</p></div></div>
+    <div class="card stat"><div><p class="stat__label">Año</p><p class="stat__value">…</p><p class="hint">Cargando…</p></div></div>
+  </section>
+  <section class="grid grid--2">
+    <article class="card" style="padding: 16px">
+      <h2>Esta semana</h2>
+      <p class="hint">Cargando serie…</p>
+    </article>
+    <article class="card" style="padding: 16px">
+      <h2>Más vendidos del año</h2>
+      <p class="hint">Cargando…</p>
+    </article>
+  </section>
+} @else if (data(); as data) {
+  <section class="grid grid--4 mb-4">
+    <div class="card stat">
+      <div>
+        <p class="stat__label">Hoy</p>
+        <p class="stat__value">{{ formatCop(data.today) }}</p>
+        <p class="hint">{{ data.today_change }} · {{ data.today_count }} operaciones · ticket {{ formatCop(data.today_average) }}</p>
+      </div>
+    </div>
+    <div class="card stat">
+      <div>
+        <p class="stat__label">Semana</p>
+        <p class="stat__value">{{ formatCop(data.week) }}</p>
+        <p class="hint">{{ data.week_change }} · {{ data.week_count }} operaciones</p>
+      </div>
+    </div>
+    <div class="card stat">
+      <div>
+        <p class="stat__label">Año</p>
+        <p class="stat__value">{{ formatCop(data.year) }}</p>
+        <p class="hint">{{ data.year_count }} operaciones</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid grid--2">
+    <article class="card" style="padding: 16px">
+      <h2>Esta semana</h2>
+      @for (point of data.week_series; track point.date) {
+        <div style="display: grid; grid-template-columns: 3rem 1fr auto; gap: 8px; align-items: center; margin-top: 8px">
+          <span>{{ point.label }}</span>
+          <span style="background: var(--border, #e5e7eb); border-radius: 999px; height: 8px; display: block">
+            <span [style.width]="width(point.amount)" style="display: block; height: 8px; border-radius: 999px; background: var(--primary, #2563eb)"></span>
+          </span>
+          <span>{{ formatCop(point.amount) }}</span>
+        </div>
+      }
+    </article>
+    <article class="card" style="padding: 16px">
+      <h2>Más vendidos del año</h2>
+      @if (data.top_products.length === 0) {
+        <p class="hint">Aún no hay ventas este año.</p>
+      }
+      <ol>
+        @for (product of data.top_products; track product.product_id) {
+          <li>{{ product.name }} · {{ product.quantity | number: '1.0-3' }}</li>
+        }
+      </ol>
+    </article>
+  </section>
+}
