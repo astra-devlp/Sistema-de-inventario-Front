@@ -6,6 +6,9 @@ import {
   COMPANY_ROLES,
   PLATFORM_ROLE,
   STAFF_ROLES,
+  STOCK_KEEPER_ROLES,
+  TILL_ROLES,
+  WAREHOUSE_ROLE,
   homePathForRole,
   roleLabel,
   userContextLabel,
@@ -33,8 +36,8 @@ describe('roles', () => {
     expect(roleLabel('Administrador de plataforma')).toBe('Administrador de plataforma');
   });
 
-  it('los roles de empresa son tres y no incluyen el de plataforma ni «Cliente»', () => {
-    expect(COMPANY_ROLES).toEqual(['Administrador', 'Supervisor', 'Usuario']);
+  it('los roles de empresa son cuatro y no incluyen el de plataforma ni «Cliente»', () => {
+    expect(COMPANY_ROLES).toEqual(['Administrador', 'Supervisor', 'Usuario', 'Bodega']);
     expect(COMPANY_ROLES).not.toContain(PLATFORM_ROLE);
     expect(COMPANY_ROLES as string[]).not.toContain('Cliente');
     expect(STAFF_ROLES).toEqual(['Administrador', 'Supervisor']);
@@ -44,8 +47,16 @@ describe('roles', () => {
 
   it('plataforma entra a su pantalla y los roles de empresa a Productos', () => {
     expect(homePathForRole('Administrador de plataforma')).toBe('/plataforma/empresas');
-    for (const role of COMPANY_ROLES) expect(homePathForRole(role)).toBe('/venta');
+    for (const role of TILL_ROLES) expect(homePathForRole(role)).toBe('/venta');
     expect(homePathForRole(null)).toBe('/venta');
+  });
+
+  it('Bodega no opera la caja: entra a Productos y sí registra entradas, traslados y compras', () => {
+    expect(TILL_ROLES).not.toContain(WAREHOUSE_ROLE);
+    expect(STOCK_KEEPER_ROLES).toContain(WAREHOUSE_ROLE);
+    expect(STOCK_KEEPER_ROLES).not.toContain(COMPANY_CASHIER_ROLE);
+    expect(homePathForRole(WAREHOUSE_ROLE)).toBe('/productos');
+    expect(roleLabel(WAREHOUSE_ROLE)).toBe('Bodega');
   });
 });
 

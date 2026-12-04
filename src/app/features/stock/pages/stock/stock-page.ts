@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { STAFF_ROLES } from '@core/auth/auth.model';
+import { STOCK_KEEPER_ROLES } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { Location } from '@features/locations/location.model';
@@ -70,7 +70,9 @@ export class StockPage {
 
   protected readonly isAdmin = computed(() => this.auth.isCompanyAdmin());
   /** Entradas: Administrador o Supervisor. Mermas, ajustes e inventario inicial: solo Administrador. */
-  protected readonly canEnter = computed(() => this.auth.hasRole(...STAFF_ROLES));
+  protected readonly canEnter = computed(() => this.auth.hasRole(...STOCK_KEEPER_ROLES));
+  /** Traslados: Administrador, Supervisor y Bodega (el inventario inicial sigue siendo solo del Administrador). */
+  protected readonly canTransfer = computed(() => this.auth.hasRole(...STOCK_KEEPER_ROLES));
   /** El Administrador elige entre todas las sedes; los demás, entre las que tienen asignadas. */
   protected readonly options = computed(() =>
     this.isAdmin() ? this.locations() : this.locations().filter((l) => this.assigned().includes(l.id)),

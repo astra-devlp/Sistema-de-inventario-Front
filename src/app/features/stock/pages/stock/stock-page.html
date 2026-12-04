@@ -36,10 +36,12 @@
     <button type="button" class="btn" [class.btn--primary]="tab() === 'movimientos'" [class.btn--outline]="tab() !== 'movimientos'" (click)="setTab('movimientos')">
       Movimientos
     </button>
-    @if (isAdmin()) {
+    @if (canTransfer()) {
       <button type="button" class="btn" [class.btn--primary]="tab() === 'traslados'" [class.btn--outline]="tab() !== 'traslados'" (click)="setTab('traslados')">
         Traslados
       </button>
+    }
+    @if (isAdmin()) {
       <button type="button" class="btn" [class.btn--primary]="tab() === 'inicial'" [class.btn--outline]="tab() !== 'inicial'" (click)="setTab('inicial')">
         Inventario inicial
       </button>
@@ -203,7 +205,7 @@
     </section>
   }
 
-  @if (tab() === 'traslados' && isAdmin()) {
+  @if (tab() === 'traslados' && canTransfer()) {
     <app-transfer-panel
       [locationId]="locationId()!"
       [canWrite]="canWriteHere()"

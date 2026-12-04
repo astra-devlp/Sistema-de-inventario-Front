@@ -13,6 +13,8 @@ Su contrato está en `docs/multiempresa.md` del back, sección «pendiente del f
 4. **Vocabulario del back.** El rol `Usuario` se muestra como «Cajero» (solo etiqueta; el valor que viaja es `Usuario`).
    No existe el rol «Cliente»: un cliente final es un registro de `customers`. `Administrador` es el de la empresa;
    el de plataforma es `Administrador de plataforma`.
+   `Bodega` solo maneja mercancía: no ve venta, turno, clientes, dashboard, informes ni el asistente (`TILL_ROLES`,
+   `STOCK_KEEPER_ROLES` en `core/auth/auth.model.ts`); el back le responde 403 `rol_sin_acceso` si entra igual.
 5. **Solo el 401 cierra sesión.** Un 403 nunca lo hace: `detail.code === 'plan_vencido'` lleva a la pantalla de
    renovación y cualquier otro 403 (rol, autorización no válida) se muestra donde ocurrió.
 6. **Cantidades y montos del back son cadenas decimales** (`"12.500"`, `"50000.00"`): no las trates como enteros ni
