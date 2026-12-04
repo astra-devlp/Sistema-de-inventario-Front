@@ -1,129 +1,28 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { COMPANY_OPERATOR_ROLES } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { CompanyService } from '@core/company/company.service';
 import { CatalogApi } from '@features/products/catalog.api';
 import type { Tax } from '@features/products/catalog.model';
-import { Icon, IconName } from '@shared/ui/icon/icon';
-
-const SETTINGS_KEY = 'inventario.settings';
-const DEVICES_KEY = 'inventario.devices';
-const TICKET_KEY = 'inventario.ticketTemplate';
-
-type DeviceId = 'barcode' | 'scale' | 'printer' | 'dian';
-type PanelId = 'printer' | 'dian' | null;
-type PaperWidth = '58mm' | '80mm';
-type DianEnv = 'habilitacion' | 'produccion';
-type TicketFont = 'small' | 'normal' | 'large';
-
-interface AppSettings {
-  companyName: string;
-  lowStockAlerts: boolean;
-}
-
-interface DeviceState {
-  connected: boolean;
-  endpoint: string;
-}
-
-interface DevicesConfig {
-  barcode: DeviceState;
-  scale: DeviceState;
-  printer: DeviceState & { tcpPort: string; paperWidth: PaperWidth };
-  dian: DeviceState & {
-    nit: string;
-    softwareId: string;
-    softwarePin: string;
-    environment: DianEnv;
-  };
-}
-
-interface TicketTemplate {
-  headerExtra: string;
-  footer: string;
-  fontSize: TicketFont;
-  showDateTime: boolean;
-  showCustomer: boolean;
-  showPaymentMethod: boolean;
-  showChange: boolean;
-  showReprintLabel: boolean;
-}
-
-interface DeviceRow {
-  id: DeviceId;
-  title: string;
-  detail: string;
-  icon: IconName;
-  panel: PanelId;
-}
-
-const DEFAULT_DEVICES: DevicesConfig = {
-  barcode: { connected: false, endpoint: 'USB-HID' },
-  scale: { connected: false, endpoint: 'COM3' },
-  printer: {
-    connected: false,
-    endpoint: '192.168.1.50',
-    tcpPort: '9100',
-    paperWidth: '80mm',
-  },
-  dian: {
-    connected: false,
-    endpoint: 'API REST',
-    nit: '',
-    softwareId: '',
-    softwarePin: '',
-    environment: 'habilitacion',
-  },
-};
-
-const DEFAULT_TICKET: TicketTemplate = {
-  headerExtra: '',
-  footer: '¡Gracias por su compra!',
-  fontSize: 'normal' as TicketFont,
-  showDateTime: true,
-  showCustomer: true,
-  showPaymentMethod: true,
-  showChange: true,
-  showReprintLabel: true,
-};
-
-function readSettings(): AppSettings {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return { companyName: 'Mi negocio', lowStockAlerts: true };
-    return { companyName: 'Mi negocio', lowStockAlerts: true, ...JSON.parse(raw) };
-  } catch {
-    return { companyName: 'Mi negocio', lowStockAlerts: true };
-  }
-}
-
-function readDevices(): DevicesConfig {
-  try {
-    const raw = localStorage.getItem(DEVICES_KEY);
-    if (!raw) return structuredClone(DEFAULT_DEVICES);
-    const parsed = JSON.parse(raw) as Partial<DevicesConfig>;
-    const base = structuredClone(DEFAULT_DEVICES);
-    return {
-      barcode: { ...base.barcode, ...parsed.barcode },
-      scale: { ...base.scale, ...parsed.scale },
-      printer: { ...base.printer, ...parsed.printer },
-      dian: { ...base.dian, ...parsed.dian },
-    };
-  } catch {
-    return structuredClone(DEFAULT_DEVICES);
-  }
-}
-
-function readTicket(): TicketTemplate {
-  try {
-    const raw = localStorage.getItem(TICKET_KEY);
-    if (!raw) return { ...DEFAULT_TICKET };
-    return { ...DEFAULT_TICKET, ...JSON.parse(raw) };
-  } catch {
-    return { ...DEFAULT_TICKET };
-  }
-}
+import { Icon } from '@shared/ui/icon/icon';
+import { DianApi, type DianConfig } from './dian.api';
+import {
+  DEFAULT_DEVICES,
+  type DeviceId,
+  type DeviceRow,
+  type DeviceState,
+  type DevicesConfig,
+  type PanelId,
+  type TicketTemplate,
+  readDevices,
+  readSettings,
+  readTicket,
+  writeDevices,
+  writeSettings,
+  writeTicket,
+} from './settings.model';
 
 @Component({
   selector: 'app-settings-page',
@@ -134,13 +33,15 @@ export class SettingsPage {
   private readonly auth = inject(AuthService);
   private readonly catalog = inject(CatalogApi);
   private readonly companyApi = inject(CompanyService);
+  private readonly dianApi = inject(DianApi);
   private readonly current = readSettings();
+  private serverDian: DianConfig | null = null;
 
   protected readonly user = this.auth.user;
   /** Administrador de la empresa: edita la plantilla y los datos de la empresa (en Mi cuenta). */
   protected readonly isCompanyAdmin = computed(() => this.auth.isCompanyAdmin());
   /** Supervisor y Cajero solo ven la plantilla; los datos de la empresa los define el Administrador. */
-  protected readonly isStaff = computed(() => this.auth.hasRole('Supervisor', 'Usuario'));
+  protected readonly isStaff = computed(() => this.auth.hasRole(...COMPANY_OPERATOR_ROLES));
   protected readonly canEditTicket = computed(() => this.auth.isCompanyAdmin());
 
   protected companyName = this.current.companyName;
@@ -229,8 +130,8 @@ export class SettingsPage {
     },
     {
       id: 'dian',
-      title: 'DIAN Facturación electrónica',
-      detail: 'API REST',
+      title: 'DIAN (servidor · Dian-Facturacion)',
+      detail: 'API REST interna',
       icon: 'shield',
       panel: 'dian',
     },
@@ -245,7 +146,28 @@ export class SettingsPage {
         next: (taxes) => this.taxes.set(taxes),
         error: (err: unknown) => this.taxError.set(httpErrorMessage(err, 'No se pudieron cargar las tarifas de IVA')),
       });
+      this.dianApi.getConfig().subscribe({
+        next: (cfg) => this.applyServerDian(cfg),
+        error: () => {
+          /* sin migración / servicio: se mantiene el borrador local */
+        },
+      });
     }
+  }
+
+  private applyServerDian(cfg: DianConfig): void {
+    this.serverDian = cfg;
+    this.devices.update((current) => ({
+      ...current,
+      dian: {
+        ...current.dian,
+        connected: cfg.enabled && !!cfg.service_url_configured,
+        nit: cfg.nit ?? '',
+        softwareId: cfg.software_id ?? '',
+        softwarePin: cfg.software_pin ?? '',
+        environment: cfg.environment,
+      },
+    }));
   }
 
   protected device(id: DeviceId): DeviceState {
@@ -307,13 +229,10 @@ export class SettingsPage {
   }
 
   protected saveGeneral(): void {
-    localStorage.setItem(
-      SETTINGS_KEY,
-      JSON.stringify({
-        companyName: this.companyName.trim() || 'Mi negocio',
-        lowStockAlerts: this.lowStockAlerts,
-      }),
-    );
+    writeSettings({
+      companyName: this.companyName.trim() || 'Mi negocio',
+      lowStockAlerts: this.lowStockAlerts,
+    });
     this.flash('Preferencias generales guardadas en este dispositivo.');
   }
 
@@ -329,7 +248,7 @@ export class SettingsPage {
       },
     }));
     this.persistDevices();
-    localStorage.setItem(TICKET_KEY, JSON.stringify(this.ticket()));
+    writeTicket(this.ticket());
     this.flash('Plantilla de ticket guardada.');
   }
 
@@ -349,17 +268,47 @@ export class SettingsPage {
   }
 
   protected saveDian(): void {
-    this.persistDevices();
+    if (!this.auth.isCompanyAdmin()) {
+      this.flash('Solo el Administrador guarda la configuración DIAN en el servidor.');
+      return;
+    }
     const dian = this.devices().dian;
-    this.flash(
-      dian.connected
-        ? 'Credenciales DIAN guardadas. Integración activa en este equipo.'
-        : 'Credenciales DIAN guardadas. Conéctala para usarla en facturas.',
-    );
+    const payload = {
+      enabled: dian.connected,
+      environment: dian.environment,
+      nit: dian.nit.trim() || null,
+      dv: this.serverDian?.dv ?? null,
+      software_id: dian.softwareId.trim() || null,
+      software_pin: dian.softwarePin.trim() || null,
+      test_set_id: this.serverDian?.test_set_id ?? null,
+      resolution_number: this.serverDian?.resolution_number ?? null,
+      resolution_prefix: this.serverDian?.resolution_prefix ?? null,
+      resolution_from: this.serverDian?.resolution_from ?? null,
+      resolution_to: this.serverDian?.resolution_to ?? null,
+      resolution_valid_from: this.serverDian?.resolution_valid_from ?? null,
+      resolution_valid_to: this.serverDian?.resolution_valid_to ?? null,
+      technical_key: this.serverDian?.technical_key ?? null,
+    };
+    this.dianApi.saveConfig(payload).subscribe({
+      next: (cfg) => {
+        this.applyServerDian(cfg);
+        this.persistDevices();
+        const reach =
+          cfg.service_reachable === true
+            ? `Servicio ${cfg.service_mode ?? 'dian'} reachable.`
+            : cfg.service_url_configured
+              ? 'URL del servicio configurada; comprueba que Dian-Facturacion esté en marcha.'
+              : 'Define DIAN_SERVICE_URL en el back.';
+        this.flash(`Config DIAN guardada en servidor. ${reach}`);
+      },
+      error: (err: unknown) => {
+        this.flash(httpErrorMessage(err, 'No se pudo guardar DIAN en el servidor'));
+      },
+    });
   }
 
   private persistDevices(): void {
-    localStorage.setItem(DEVICES_KEY, JSON.stringify(this.devices()));
+    writeDevices(this.devices());
   }
 
   private flash(message: string): void {
