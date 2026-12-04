@@ -19,6 +19,8 @@ export class PlanExpiredPage {
   protected readonly checking = signal(false);
   protected readonly message = signal<string | null>(null);
 
+  protected readonly landingUrl = environment.landingUrl;
+
   protected readonly whatsappHref = (() => {
     const phone = environment.supportWhatsapp.replace(/\D/g, '');
     if (!phone) return null;

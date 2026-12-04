@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { httpErrorMessage, isConflict } from '@core/api/api-error';
 import { absMoney, formatCop, isNegativeMoney, isZeroMoney } from '@core/money/money';
+import { Shift } from './shift.model';
 
 /** Por qué la API rechazó abrir el turno (409): son mensajes distintos y piden acciones distintas. */
 export type OpenConflictKind = 'register_busy' | 'user_busy' | 'inactive' | 'other';
@@ -23,6 +24,16 @@ export function openShiftConflict(error: unknown): OpenConflict | null {
   if (text.includes('la caja ya tiene un turno abierto')) return { kind: 'register_busy', message };
   if (text.includes('inactiva')) return { kind: 'inactive', message };
   return { kind: 'other', message };
+}
+
+/**
+ * Une la página nueva a lo ya cargado. La API ordena del más reciente al más antiguo y se pagina con `offset`: si se
+ * abre un turno entre dos páginas, todo baja una posición y la última fila de la página anterior vuelve a llegar.
+ * Se descartan los turnos que ya están (por `id`) para no repetir filas.
+ */
+export function mergeShiftPages(loaded: readonly Shift[], page: readonly Shift[]): Shift[] {
+  const seen = new Set(loaded.map((shift) => shift.id));
+  return [...loaded, ...page.filter((shift) => !seen.has(shift.id))];
 }
 
 /** 404 de `GET /cash-shifts/current`: el usuario no tiene turno abierto. Es normal, no un error. */

@@ -105,6 +105,12 @@
         {{ submitting() ? 'Espera…' : 'Entrar' }}
       </button>
       <a class="text-center text-body-sm text-accent hover:underline" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
+      @if (landingUrl) {
+        <p class="border-t border-outline-variant pt-4 text-center text-body-sm text-on-surface-variant">
+          ¿Aún no usas Astra Dev?
+          <a class="text-accent hover:underline" [href]="landingUrl" rel="noopener">Conoce el sitio y los planes</a>
+        </p>
+      }
     </form>
   </div>
 </section>
