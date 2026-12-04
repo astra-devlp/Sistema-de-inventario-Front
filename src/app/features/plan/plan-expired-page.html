@@ -62,6 +62,13 @@
         </button>
         <button class="btn btn--outline" type="button" (click)="logout()">Cerrar sesión</button>
       </div>
+
+      @if (landingUrl) {
+        <p class="text-body-sm text-on-surface-variant">
+          Conoce los planes en
+          <a class="text-accent hover:underline" [href]="landingUrl" target="_blank" rel="noopener noreferrer">astradevlp.com</a>.
+        </p>
+      }
     </div>
   </div>
 </section>

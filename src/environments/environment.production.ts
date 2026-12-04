@@ -8,4 +8,5 @@ export const environment = {
   apiUrl: '/api',
   supportWhatsapp: '573135600641',
   supportEmail: 'astra.dev.tech@gmail.com',
+  landingUrl: 'https://astradevlp.com',
 };
