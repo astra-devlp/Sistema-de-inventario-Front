@@ -28,6 +28,7 @@ import { SaleFacade, UnitTypes } from '../../sale.facade';
 import { LineDiscountInput, centsToMoney, lineNetCents, lineTotal } from '../../sale-math';
 import { saleErrorKind, saleErrorMessage, saleRowErrors } from '../../sale-errors';
 import { AuthorizationPayload } from '../../return.model';
+import { DianDocument } from '../../dian-documents';
 import { PosProduct, Sale, SaleItemPayload } from '../../sale.model';
 import { AuthDialog } from './auth-dialog';
 import { ChargeModal, ChargeRequest } from './charge-modal';
@@ -86,6 +87,8 @@ export class SalePage {
   protected readonly discardOpen = signal(false);
 
   protected readonly receipt = signal<Sale | null>(null);
+  /** Factura electrónica de la venta mostrada (la carga el detalle). */
+  protected readonly receiptInvoice = signal<DianDocument | null>(null);
   protected readonly receiptNote = signal<string | null>(null);
   protected readonly receiptQuery = signal('');
   protected readonly receiptBusy = signal(false);
@@ -186,6 +189,7 @@ export class SalePage {
       return;
     }
     this.receipt.set(null);
+    this.receiptInvoice.set(null);
     this.receiptNote.set(null);
     this.lines.set(result.lines);
     this.resetServerErrors();
@@ -384,6 +388,7 @@ export class SalePage {
     this.facade.finishCharge();
     this.pending.set(null);
     this.receipt.set(sale);
+    this.receiptInvoice.set(null);
     this.receiptNote.set(replay ? 'Esta venta ya estaba registrada: es el mismo comprobante, no se vendió otra vez.' : null);
     this.lines.set([]);
     this.qtyErrors.set(new Map());
@@ -455,6 +460,7 @@ export class SalePage {
 
   protected newSale(): void {
     this.receipt.set(null);
+    this.receiptInvoice.set(null);
     this.receiptNote.set(null);
     this.focusSearch();
   }
@@ -468,6 +474,7 @@ export class SalePage {
       next: (sale) => {
         this.receiptBusy.set(false);
         this.receipt.set(sale);
+        this.receiptInvoice.set(null);
         this.receiptNote.set(null);
         this.receiptQuery.set('');
       },

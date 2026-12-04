@@ -17,8 +17,17 @@
     }
   </header>
 
-  <p class="receipt__doc">{{ documentLabel() }}</p>
-  <p class="receipt__code">{{ sale().receipt_code }}</p>
+  @if (invoice(); as inv) {
+    <p class="receipt__doc">Factura electrónica de venta</p>
+    <p class="receipt__code">{{ inv.document_number }}</p>
+    <p class="receipt__center receipt__detail">Comprobante {{ sale().receipt_code }}</p>
+    @if (trialInvoice()) {
+      <p class="receipt__void">MODO PRUEBA · NO ENVIADA A LA DIAN · NO VÁLIDA COMO FACTURA</p>
+    }
+  } @else {
+    <p class="receipt__doc">{{ documentLabel() }}</p>
+    <p class="receipt__code">{{ sale().receipt_code }}</p>
+  }
   <p class="receipt__center">{{ sale().created_at | date: 'dd/MM/yyyy HH:mm' : bogota }}</p>
   @if (voided()) {
     <p class="receipt__void">VENTA ANULADA</p>
@@ -89,5 +98,17 @@
     <div><dt>Vuelto</dt><dd>{{ formatCop(sale().change_amount) }}</dd></div>
   </dl>
   <hr />
-  <p class="receipt__legal">{{ sale().legal_notice }}</p>
+  @if (invoice(); as inv) {
+    <div class="receipt__dian">
+      <p class="receipt__detail">CUFE</p>
+      <p class="receipt__cufe">{{ inv.cufe }}</p>
+      @if (inv.qr_url) {
+        <p class="receipt__detail">Consulta: <a [href]="inv.qr_url" target="_blank" rel="noopener">{{ inv.qr_url }}</a></p>
+      }
+    </div>
+    <hr />
+  }
+  @if (!invoice() || trialInvoice()) {
+    <p class="receipt__legal">{{ sale().legal_notice }}</p>
+  }
 </article>

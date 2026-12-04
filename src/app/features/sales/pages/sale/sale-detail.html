@@ -84,7 +84,37 @@
     </ul>
   }
 
+  <h3 class="charge__subtitle">Factura electrónica</h3>
+  @if (dianError()) {
+    <p class="auth-error" role="alert">{{ dianError() }}</p>
+  }
+  @if (invoice(); as inv) {
+    <p>
+      {{ inv.document_number }} · {{ inv.issue_date }}
+      @if (isTrial(inv)) {
+        <span class="badge badge--warning">Modo prueba · no enviada a la DIAN</span>
+      } @else {
+        <span class="badge badge--success">{{ inv.status }}</span>
+      }
+    </p>
+    @if (creditNotes().length > 0) {
+      <ul class="charge__results">
+        @for (note of creditNotes(); track note.track_id) {
+          <li>Nota crédito {{ note.document_number }} · {{ note.issue_date }}</li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="hint">Esta venta no tiene factura electrónica.</p>
+  }
+
   <div class="sale__receipt-actions">
+    @if (canInvoice && !isVoided() && !invoice()) {
+      <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueInvoice()">Facturar electrónicamente</button>
+    }
+    @if (canInvoice && invoice()) {
+      <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueCreditNote()">Nota crédito</button>
+    }
     <button type="button" class="btn btn--primary" (click)="returnOpen.set(true)">Devolver</button>
     <button type="button" class="btn btn--danger" (click)="voidOpen.set(true)">Anular</button>
   </div>

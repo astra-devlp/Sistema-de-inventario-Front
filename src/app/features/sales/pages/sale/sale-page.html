@@ -98,8 +98,8 @@
             <button type="button" class="btn btn--primary" (click)="print()">Imprimir</button>
             <button type="button" class="btn btn--outline" (click)="newSale()">Nueva venta</button>
           </div>
-          <app-receipt [sale]="r" />
-          <app-sale-detail [sale]="r" (changed)="receipt.set($event)" />
+          <app-receipt [sale]="r" [invoice]="receiptInvoice()" />
+          <app-sale-detail [sale]="r" (changed)="receipt.set($event)" (invoiceChanged)="receiptInvoice.set($event)" />
         </div>
       } @else {
         <div class="card">

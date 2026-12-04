@@ -6,6 +6,7 @@ import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { UsersApi } from '@features/users/users.api';
 import { formatQuantity } from '../../../stock/quantity';
+import { DianDocument, DianDocumentsApi, creditNotesOf, invoiceOf, isTrialDocument } from '../../dian-documents';
 import { ReturnCreated, SaleReturn } from '../../return.model';
 import { Sale } from '../../sale.model';
 import { SalesApi } from '../../sales.api';
@@ -28,10 +29,13 @@ export class SaleDetail {
   private readonly api = inject(SalesApi);
   private readonly usersApi = inject(UsersApi);
   private readonly auth = inject(AuthService);
+  private readonly dianApi = inject(DianDocumentsApi);
 
   readonly sale = input.required<Sale>();
   /** La venta cambió (anulada, o con una devolución nueva): la pantalla debe mostrar esta versión. */
   readonly changed = output<Sale>();
+  /** Factura electrónica de la venta (o null): el comprobante la muestra. */
+  readonly invoiceChanged = output<DianDocument | null>();
 
   protected readonly formatCop = formatCop;
   protected readonly formatQuantity = formatQuantity;
@@ -48,12 +52,22 @@ export class SaleDetail {
   protected readonly notice = signal<string | null>(null);
   private readonly names = signal<Map<number, string>>(new Map());
 
+  protected readonly documents = signal<DianDocument[]>([]);
+  protected readonly dianError = signal<string | null>(null);
+  protected readonly dianBusy = signal(false);
+  protected readonly invoice = computed(() => invoiceOf(this.documents()));
+  protected readonly creditNotes = computed(() => creditNotesOf(this.documents()));
+  protected readonly isTrial = isTrialDocument;
+  /** Solo el Administrador emite; la API igual lo vuelve a comprobar. */
+  protected readonly canInvoice = this.auth.hasRole(COMPANY_ADMIN_ROLE);
+
   protected readonly isVoided = computed(() => this.sale().status === 'anulada' || this.sale().voided_at !== null);
 
   constructor() {
     effect(() => {
       const id = this.sale().id;
       this.loadReturns(id);
+      this.loadDocuments(id);
     });
     // Solo el Administrador puede listar usuarios; los demás ven «Usuario #id».
     if (this.auth.hasRole(COMPANY_ADMIN_ROLE)) {
@@ -71,6 +85,49 @@ export class SaleDetail {
       error: (err) => {
         this.returns.set([]);
         this.returnsError.set(httpErrorMessage(err, 'No se pudieron cargar las devoluciones'));
+      },
+    });
+  }
+
+  private loadDocuments(saleId: number): void {
+    this.dianError.set(null);
+    this.dianApi.listOfSale(saleId).subscribe({
+      next: (list) => this.setDocuments(list),
+      error: (err) => {
+        this.setDocuments([]);
+        this.dianError.set(httpErrorMessage(err, 'No se pudo consultar la factura electrónica'));
+      },
+    });
+  }
+
+  private setDocuments(list: DianDocument[]): void {
+    this.documents.set(list);
+    this.invoiceChanged.emit(invoiceOf(list));
+  }
+
+  protected issueInvoice(): void {
+    this.emitDian(this.dianApi.invoice(this.sale().id), 'Factura electrónica generada.');
+  }
+
+  protected issueCreditNote(): void {
+    this.emitDian(this.dianApi.creditNote(this.sale().id), 'Nota crédito generada.');
+  }
+
+  private emitDian(request: ReturnType<DianDocumentsApi['invoice']>, done: string): void {
+    if (this.dianBusy()) return;
+    this.dianBusy.set(true);
+    this.dianError.set(null);
+    request.subscribe({
+      next: (doc) => {
+        this.dianBusy.set(false);
+        this.notice.set(isTrialDocument(doc) ? `${done} Modo prueba: no se envió a la DIAN.` : done);
+        this.loadDocuments(this.sale().id);
+      },
+      error: (err) => {
+        this.dianBusy.set(false);
+        this.dianError.set(httpErrorMessage(err, 'No se pudo generar el documento'));
+        // Si ya estaba facturada (409), se relee para mostrar la factura existente.
+        this.loadDocuments(this.sale().id);
       },
     });
   }

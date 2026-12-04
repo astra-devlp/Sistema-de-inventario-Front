@@ -226,6 +226,22 @@
   font-weight: 700;
 }
 
+/* Factura electrónica: el CUFE (96 caracteres) se parte para caber en 80 mm. */
+.receipt__dian {
+  text-align: center;
+}
+
+.receipt__cufe {
+  font-family: monospace;
+  font-size: 10px;
+  word-break: break-all;
+}
+
+.receipt__dian a {
+  word-break: break-all;
+  color: inherit;
+}
+
 .sale__detail {
   display: flex;
   flex-direction: column;

@@ -3,6 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { formatCop } from '@core/money/money';
 import { formatQuantity } from '../../../stock/quantity';
 import { PaymentMethod } from '../../sale-math';
+import { DianDocument, isTrialDocument } from '../../dian-documents';
 import { Sale, SaleLine } from '../../sale.model';
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
@@ -25,6 +26,8 @@ const DOCUMENT_LABELS: Record<string, string> = { comprobante_interno: 'Comproba
 })
 export class Receipt {
   readonly sale = input.required<Sale>();
+  /** Factura electrónica de la venta, si ya se emitió. En modo prueba se marca como no válida. */
+  readonly invoice = input<DianDocument | null>(null);
 
   protected readonly formatCop = formatCop;
   protected readonly formatQuantity = formatQuantity;
@@ -37,6 +40,10 @@ export class Receipt {
   protected readonly issuerName = computed(() => this.issuer()?.legal_name || this.issuer()?.name || null);
   protected readonly issuerPlace = computed(() => [this.issuer()?.address, this.issuer()?.city].filter(Boolean).join(' · '));
   protected readonly hasSaleDiscount = computed(() => Number(this.sale().discount_total ?? 0) > 0);
+  protected readonly trialInvoice = computed(() => {
+    const invoice = this.invoice();
+    return invoice !== null && isTrialDocument(invoice);
+  });
   protected readonly voided = computed(() => this.sale().status === 'anulada' || this.sale().voided_at !== null);
 
   /** El renglón tuvo un descuento u obsequio (los recibos anteriores no traen el campo). */
