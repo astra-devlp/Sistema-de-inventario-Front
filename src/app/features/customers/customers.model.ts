@@ -13,6 +13,7 @@ export interface Customer {
   email: string | null;
   phone: string | null;
   address: string | null;
+  is_active: boolean;
 }
 
 export interface CustomerPayload {
@@ -23,6 +24,7 @@ export interface CustomerPayload {
   email: string | null;
   phone: string | null;
   address: string | null;
+  is_active?: boolean;
 }
 
 export const NIT_CODE = '31';

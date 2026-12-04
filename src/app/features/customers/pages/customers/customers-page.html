@@ -36,6 +36,7 @@
           <th>Nombre</th>
           <th>Tipo de documento</th>
           <th>Número</th>
+          <th>Estado</th>
           <th>Correo</th>
           <th>Teléfono</th>
           <th class="col-actions">Acciones</th>
@@ -47,17 +48,27 @@
             <td>{{ customer.name }}</td>
             <td><span class="badge badge--primary">{{ customer.document_type_label }}</span></td>
             <td class="text-mono">{{ formatDocument(customer) }}</td>
+            <td>
+              <span class="badge" [class]="customer.is_active ? 'badge badge--success' : 'badge badge--danger'">
+                {{ customer.is_active ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
             <td class="text-muted">{{ customer.email || '—' }}</td>
             <td class="text-muted">{{ customer.phone || '—' }}</td>
             <td class="col-actions">
               <button type="button" class="btn btn--outline" (click)="accountOf.set(customer)">Cuenta</button>
               <button type="button" class="btn btn--icon" aria-label="Editar" (click)="open('edit', customer)"><app-icon name="edit" /></button>
+              @if (customer.is_active) {
+                <button type="button" class="btn btn--outline" (click)="setActive(customer, false)">Desactivar</button>
+              } @else {
+                <button type="button" class="btn btn--outline" (click)="setActive(customer, true)">Activar</button>
+              }
               <button type="button" class="btn btn--icon btn--danger-hover" aria-label="Eliminar" (click)="open('delete', customer)"><app-icon name="trash" /></button>
             </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="6">
+            <td colspan="7">
               <div class="empty-state">
                 <p class="empty-state__title">{{ loading() ? 'Cargando clientes…' : 'No hay clientes' }}</p>
               </div>

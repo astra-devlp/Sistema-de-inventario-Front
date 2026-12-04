@@ -65,6 +65,25 @@ export class CustomersPage {
     this.load();
   }
 
+  protected setActive(customer: Customer, isActive: boolean): void {
+    this.api
+      .update(customer.id, {
+        name: customer.name,
+        document_type: customer.document_type,
+        document_number: customer.document_number,
+        check_digit: customer.check_digit,
+        email: customer.email,
+        phone: customer.phone,
+        address: customer.address,
+        is_active: isActive,
+      })
+      .subscribe({
+        next: () => this.load(),
+        error: (err: unknown) =>
+          this.error.set(httpErrorMessage(err, isActive ? 'No se pudo activar el cliente' : 'No se pudo desactivar el cliente')),
+      });
+  }
+
   protected remove(): void {
     const customer = this.selected();
     if (!customer) return;
