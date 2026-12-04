@@ -1,16 +1,25 @@
 import type { Company } from '@core/company/company.model';
 
 /** Valores exactos que guarda y devuelve la API en `role`. No existe un rol «Cliente». */
-export type UserRole = 'Administrador de plataforma' | 'Administrador' | 'Supervisor' | 'Usuario';
+export type UserRole = 'Administrador de plataforma' | 'Administrador' | 'Supervisor' | 'Usuario' | 'Bodega';
 
 /** Dueño del software: sin empresa, solo opera `/platform/*`; en los endpoints de negocio recibe 403. */
 export const PLATFORM_ROLE: UserRole = 'Administrador de plataforma';
 
 /** Roles de una empresa (los que se pueden crear y asignar desde Usuarios). */
-export const COMPANY_ROLES: UserRole[] = ['Administrador', 'Supervisor', 'Usuario'];
+export const COMPANY_ROLES: UserRole[] = ['Administrador', 'Supervisor', 'Usuario', 'Bodega'];
+
+/** Bodega: solo mercancía (productos, stock, compras y proveedores). El back le responde 403 en caja, ventas y clientes. */
+export const WAREHOUSE_ROLE: UserRole = 'Bodega';
+
+/** Quienes operan la caja: venta, turno y clientes (todos menos Bodega). */
+export const TILL_ROLES: UserRole[] = ['Administrador', 'Supervisor', 'Usuario'];
 
 /** Administrador y Supervisor: dashboard, compras, informe diario. */
 export const STAFF_ROLES: UserRole[] = ['Administrador', 'Supervisor'];
+
+/** Registran entradas, traslados y compras: Administrador, Supervisor y Bodega. */
+export const STOCK_KEEPER_ROLES: UserRole[] = ['Administrador', 'Supervisor', 'Bodega'];
 
 /** Solo el Administrador de la empresa. */
 export const COMPANY_ADMIN_ROLE: UserRole = 'Administrador';
@@ -44,7 +53,8 @@ export function roleLabel(role: UserRole): string {
  * el administrador de plataforma, a su pantalla (la API de negocio le responde 403).
  */
 export function homePathForRole(role: UserRole | null | undefined): string {
-  return role === PLATFORM_ROLE ? '/plataforma/empresas' : '/venta';
+  if (role === PLATFORM_ROLE) return '/plataforma/empresas';
+  return role === WAREHOUSE_ROLE ? '/productos' : '/venta';
 }
 
 /** Texto bajo el nombre en UI (topbar, Mi cuenta): «Empresa · Rol». */

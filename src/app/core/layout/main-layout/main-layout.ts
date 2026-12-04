@@ -1,6 +1,6 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { PLATFORM_ROLE, userContextLabel } from '@core/auth/auth.model';
+import { PLATFORM_ROLE, WAREHOUSE_ROLE, userContextLabel } from '@core/auth/auth.model';
 import { AuthService } from '@core/auth/auth.service';
 import { NAV_GROUPS, UPCOMING_NAV, navGroupsForRole } from '@core/navigation/nav.config';
 import type { NavGroup } from '@core/navigation/nav.model';
@@ -25,6 +25,8 @@ export class MainLayout {
 
   protected readonly upcoming = UPCOMING_NAV;
   protected readonly platformRole = PLATFORM_ROLE;
+  /** Bodega no usa el asistente (el back le responde 403: no ve ventas). */
+  protected readonly warehouseRole = WAREHOUSE_ROLE;
   protected readonly user = this.auth.user;
   protected readonly initial = computed(() => (this.user()?.name.trim().charAt(0) || 'U').toUpperCase());
   /** «Empresa · Rol» (plataforma: solo el rol). */

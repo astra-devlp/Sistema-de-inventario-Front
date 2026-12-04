@@ -34,7 +34,7 @@
       </div>
 
       <div class="app-header__right">
-        @if (user()?.role !== platformRole) {
+        @if (user()?.role !== platformRole && user()?.role !== warehouseRole) {
           <app-assistant-panel />
         }
         <button

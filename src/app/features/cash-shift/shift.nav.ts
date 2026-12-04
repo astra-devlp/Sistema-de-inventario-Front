@@ -1,4 +1,4 @@
-import { COMPANY_ROLES } from '@core/auth/auth.model';
+import { TILL_ROLES } from '@core/auth/auth.model';
 import type { NavGroup } from '@core/navigation/nav.model';
 
 /** Todos los roles de empresa abren y cierran su turno; Supervisor y Administrador además ven y fuerzan los de sus sedes. */
@@ -8,5 +8,5 @@ export const SHIFT_NAV: NavGroup = {
   icon: 'dollar',
   path: '/turno',
   items: [],
-  roles: [...COMPANY_ROLES],
+  roles: [...TILL_ROLES],
 };

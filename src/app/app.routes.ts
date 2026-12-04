@@ -6,7 +6,7 @@ import {
   planExpiredGuard,
   roleGuard,
 } from './core/auth/auth.guard';
-import { COMPANY_ADMIN_ROLE, COMPANY_ROLES, PLATFORM_ROLE, STAFF_ROLES } from './core/auth/auth.model';
+import { COMPANY_ADMIN_ROLE, COMPANY_ROLES, PLATFORM_ROLE, STAFF_ROLES, STOCK_KEEPER_ROLES, TILL_ROLES } from './core/auth/auth.model';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 
 export const routes: Routes = [
@@ -48,7 +48,7 @@ export const routes: Routes = [
       },
       {
         path: 'venta',
-        canActivate: [roleGuard(...COMPANY_ROLES)],
+        canActivate: [roleGuard(...TILL_ROLES)],
         loadChildren: () => import('./features/sales/sales.routes').then((m) => m.SALES_ROUTES),
       },
       {
@@ -58,12 +58,12 @@ export const routes: Routes = [
       },
       {
         path: 'compras',
-        canActivate: [roleGuard(...STAFF_ROLES)],
+        canActivate: [roleGuard(...STOCK_KEEPER_ROLES)],
         loadComponent: () => import('./features/purchases/purchases-page').then((m) => m.PurchasesPage),
       },
       {
         path: 'turno',
-        canActivate: [roleGuard(...COMPANY_ROLES)],
+        canActivate: [roleGuard(...TILL_ROLES)],
         loadChildren: () => import('./features/cash-shift/shift.routes').then((m) => m.SHIFT_ROUTES),
       },
       {
@@ -73,7 +73,7 @@ export const routes: Routes = [
       },
       {
         path: 'clientes',
-        canActivate: [roleGuard(...COMPANY_ROLES)],
+        canActivate: [roleGuard(...TILL_ROLES)],
         loadChildren: () => import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
       },
       {
