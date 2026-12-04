@@ -7,5 +7,5 @@ export const environment = {
   production: true,
   apiUrl: '/api',
   supportWhatsapp: '573135600641',
-  supportEmail: 'alejandramejiap29@gmail.com',
+  supportEmail: 'astra.dev.tech@gmail.com',
 };
