@@ -5,11 +5,14 @@ export interface Shift {
   location_id: number;
   /** Dueño del turno: quien lo abrió. */
   user_id: number;
+  /** Nombre de quien abrió (la API lo trae para Supervisores que no listan usuarios). */
+  user_name: string | null;
   opening_cash: string;
   opened_at: string;
   status: 'abierto' | 'cerrado';
   closed_at: string | null;
   closed_by_user_id: number | null;
+  closed_by_name: string | null;
   /** `true` si lo cerró alguien distinto de su dueño (Supervisor o Administrador). */
   forced_close: boolean;
   /** `null` mientras el turno está abierto: la API no lo entrega hasta el cierre. No se calcula en el front. */

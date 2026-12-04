@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Subscription, forkJoin, of } from 'rxjs';
+import { COMPANY_ADMIN_ROLE } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { NO_LOCATION_MESSAGE, needsLocationAssignment } from '@features/locations/location-rules';
@@ -69,7 +70,7 @@ export class DailyPage {
   );
   /** El Administrador elige entre todas las sedes; el Supervisor, entre las asignadas. */
   protected readonly options = computed(() => {
-    if (this.auth.hasRole('Administrador')) return this.locations();
+    if (this.auth.hasRole(COMPANY_ADMIN_ROLE)) return this.locations();
     const allowed = new Set(this.assigned());
     return this.locations().filter((l) => allowed.has(l.id));
   });
@@ -84,7 +85,7 @@ export class DailyPage {
     forkJoin({
       locations: this.locationsApi.list(),
       mine:
-        user && !this.auth.hasRole('Administrador')
+        user && !this.auth.hasRole(COMPANY_ADMIN_ROLE)
           ? this.locationsApi.userLocations(user.id)
           : of({ user_id: 0, location_ids: [] as number[] }),
     }).subscribe({

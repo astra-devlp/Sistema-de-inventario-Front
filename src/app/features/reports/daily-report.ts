@@ -1,13 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { isPlanExpired } from '@core/api/api-error';
 import {
+  Collections,
   DailyReport,
+  Discounts,
   Flow,
   MethodAmounts,
   Net,
   RegisterReport,
   ReportSection,
   ShiftReport,
+  TaxBreakdown,
 } from './daily-report.model';
 
 export const METHOD_LABELS: Record<keyof MethodAmounts, string> = {
@@ -73,9 +76,66 @@ function net(raw: Partial<Net> | undefined): Net {
   return { total: money(raw?.total), by_method: methods(raw?.by_method) };
 }
 
-function section(raw: Partial<ReportSection>): ReportSection {
-  return { sales: flow(raw.sales), voids: flow(raw.voids), returns: flow(raw.returns), net: net(raw.net) };
+function collections(raw: Partial<Collections> | undefined): Collections {
+  return { count: count(raw?.count), total: money(raw?.total), by_method: methods(raw?.by_method) };
 }
+
+function rate(raw: unknown): string {
+  return typeof raw === 'string' || typeof raw === 'number' ? String(raw) : '0';
+}
+
+function tax(raw: Partial<TaxBreakdown>): TaxBreakdown {
+  return {
+    tax_name: raw.tax_name ?? null,
+    tax_rate: rate(raw.tax_rate),
+    is_exempt: raw.is_exempt === true,
+    sales_base: money(raw.sales_base),
+    sales_tax: money(raw.sales_tax),
+    voids_base: money(raw.voids_base),
+    voids_tax: money(raw.voids_tax),
+    returns_base: money(raw.returns_base),
+    returns_tax: money(raw.returns_tax),
+    net_base: money(raw.net_base),
+    net_tax: money(raw.net_tax),
+  };
+}
+
+function discounts(raw: Partial<Discounts> | undefined): Discounts {
+  return { lines: count(raw?.lines), gift_lines: count(raw?.gift_lines), total: money(raw?.total) };
+}
+
+function section(raw: Partial<ReportSection>): ReportSection {
+  return {
+    sales: flow(raw.sales),
+    voids: flow(raw.voids),
+    returns: flow(raw.returns),
+    net: net(raw.net),
+    collections: collections(raw.collections),
+    net_with_collections: net(raw.net_with_collections ?? raw.net),
+    taxes: (raw.taxes ?? []).map(tax),
+    discounts: discounts(raw.discounts),
+  };
+}
+
+/** Nombre de una tarifa para la tabla de IVA: «IVA 19 (19 %)», «Exento» o «Sin IVA». */
+export function taxLabel(row: Pick<TaxBreakdown, 'tax_name' | 'tax_rate' | 'is_exempt'>): string {
+  if (row.is_exempt) return row.tax_name ?? 'Exento';
+  if (!row.tax_name) return /[1-9]/.test(row.tax_rate) ? `${row.tax_rate} %` : 'Sin IVA';
+  return `${row.tax_name} (${row.tax_rate.replace(/\.0+$/, '')} %)`;
+}
+
+/** La sección tiene algún dato de abonos, IVA o descuentos que mostrar bajo la tabla de ventas. */
+export function hasExtras(section: ReportSection): boolean {
+  return (
+    (section.collections?.count ?? 0) > 0 ||
+    (section.taxes?.length ?? 0) > 0 ||
+    (section.discounts?.lines ?? 0) > 0
+  );
+}
+
+export const COLLECTIONS_NOTE =
+  'Los abonos de clientes no son ventas y no entran al neto; «Neto con abonos» los suma (en efectivo, el movimiento real de caja).';
+export const DISCOUNTS_NOTE = 'El dinero descontado ya está fuera de las ventas del día.';
 
 function register(raw: RegisterReport): RegisterReport {
   return { ...section(raw), cash_register_id: raw.cash_register_id, code: raw.code, name: raw.name };
@@ -136,7 +196,8 @@ export function isEmptyDay(report: DailyReport): boolean {
     report.voids.count === 0 &&
     report.returns.count === 0 &&
     report.registers.length === 0 &&
-    report.shifts.length === 0
+    report.shifts.length === 0 &&
+    (report.collections?.count ?? 0) === 0
   );
 }
 

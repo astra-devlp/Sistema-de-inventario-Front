@@ -8,7 +8,10 @@
 }
 
 @if (loading()) {
-  <p class="text-muted">Cargando…</p>
+  <section class="card" style="margin-bottom: 24px">
+    <div class="toolbar"><h2 class="acc-panel__title">Turno</h2></div>
+    <p class="hint" style="padding: 16px" role="status">Cargando cajas y sedes…</p>
+  </section>
 } @else if (current(); as shift) {
   <section class="card" style="margin-bottom: 24px">
     <div class="toolbar">
@@ -88,11 +91,11 @@
   </section>
 }
 
-@if (isStaff() && !loading()) {
+@if (isStaff()) {
   <section class="card">
     <div class="toolbar" style="gap: 8px">
       <h2 class="acc-panel__title">Turnos</h2>
-      <select class="select" aria-label="Estado" (change)="onStatus($event)">
+      <select class="select" aria-label="Estado" [disabled]="loading()" (change)="onStatus($event)">
         <option value="">Todos</option>
         <option value="abierto" [selected]="statusFilter() === 'abierto'">Abiertos</option>
         <option value="cerrado" [selected]="statusFilter() === 'cerrado'">Cerrados</option>
@@ -123,7 +126,7 @@
             <tr>
               <td>{{ registerLabel(shift.cash_register_id) }}</td>
               <td class="text-muted">{{ locationName(shift.location_id) }}</td>
-              <td>{{ userName(shift.user_id) }}</td>
+              <td>{{ userName(shift.user_id, shift.user_name) }}</td>
               <td class="text-muted">{{ shift.opened_at | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>
                 <span class="badge" [class.badge--success]="shift.status === 'abierto'">{{ shift.status === 'abierto' ? 'Abierto' : 'Cerrado' }}</span>
@@ -141,7 +144,9 @@
           } @empty {
             <tr>
               <td colspan="6">
-                <div class="empty-state"><p class="empty-state__title">Sin turnos</p></div>
+                <div class="empty-state">
+                  <p class="empty-state__title">{{ loading() ? 'Cargando turnos…' : 'Sin turnos' }}</p>
+                </div>
               </td>
             </tr>
           }
@@ -166,7 +171,7 @@
     </p>
     @if (shift.status === 'cerrado') {
       @if (shift.closed_by_user_id && shift.forced_close) {
-        <p class="hint">Cerrado por {{ userName(shift.closed_by_user_id) }} (cierre forzado).</p>
+        <p class="hint">Cerrado por {{ userName(shift.closed_by_user_id!, shift.closed_by_name) }} (cierre forzado).</p>
       }
       <app-shift-result [shift]="shift" />
     } @else {

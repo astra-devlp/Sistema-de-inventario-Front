@@ -10,11 +10,13 @@ import {
   differenceLabel,
   isEmptyDay,
   isValidReportDate,
+  hasExtras,
   mapDailyReport,
   normalizeReportMoney,
   reportErrorKind,
   shiftCashLabel,
   shiftStateLabel,
+  taxLabel,
 } from './daily-report';
 import { DailyReport, ShiftReport } from './daily-report.model';
 
@@ -188,6 +190,59 @@ describe('rótulos', () => {
     expect(CLOSED_DIFFERENCE_NOTE).toContain('cerraron este día');
     expect(CLOSED_DIFFERENCE_NOTE).toContain('Puede no coincidir');
     expect(MIDNIGHT_NOTE).toContain('dos días');
+  });
+});
+
+describe('abonos, IVA por tarifa y descuentos', () => {
+  const tax = {
+    tax_name: 'IVA 19',
+    tax_rate: '19.00',
+    is_exempt: false,
+    sales_base: '12000',
+    sales_tax: '2280',
+    voids_base: '0',
+    voids_tax: '0',
+    returns_base: '1000',
+    returns_tax: '190',
+    net_base: '11000',
+    net_tax: '2090',
+  };
+
+  it('un back anterior sin estos campos da una sección vacía, no un error', () => {
+    const mapped = mapDailyReport(report());
+    expect(mapped.collections).toEqual({ count: 0, total: '0.00', by_method: { efectivo: '0.00', tarjeta: '0.00', transferencia: '0.00' } });
+    expect(mapped.taxes).toEqual([]);
+    expect(mapped.discounts).toEqual({ lines: 0, gift_lines: 0, total: '0.00' });
+    expect(hasExtras(mapped)).toBe(false);
+  });
+
+  it('normaliza el IVA por tarifa, los abonos y los descuentos, y los muestra en cada caja y turno', () => {
+    const extras = {
+      collections: { count: 2, total: '690', by_method: { efectivo: '500', tarjeta: '190', transferencia: '0' } },
+      net_with_collections: { total: '2000', by_method: { efectivo: '1500', tarjeta: '500', transferencia: '0' } },
+      taxes: [tax],
+      discounts: { lines: 2, gift_lines: 1, total: '388' },
+    };
+    const mapped = mapDailyReport(report({ ...extras, registers: [{ ...report(), ...extras, cash_register_id: 1, code: 'C1', name: 'Caja 1' }] }));
+    expect(mapped.collections).toEqual({ count: 2, total: '690.00', by_method: { efectivo: '500.00', tarjeta: '190.00', transferencia: '0.00' } });
+    expect(mapped.net_with_collections?.by_method.efectivo).toBe('1500.00');
+    expect(mapped.taxes?.[0]).toMatchObject({ sales_base: '12000.00', returns_tax: '190.00', net_tax: '2090.00' });
+    expect(mapped.discounts).toEqual({ lines: 2, gift_lines: 1, total: '388.00' });
+    expect(mapped.registers[0].taxes).toHaveLength(1);
+    expect(hasExtras(mapped)).toBe(true);
+    expect(isEmptyDay(mapped)).toBe(false);
+  });
+
+  it('un día solo con abonos no es un día vacío', () => {
+    const mapped = mapDailyReport(report({ collections: { count: 1, total: '100', by_method: { efectivo: '100', tarjeta: '0', transferencia: '0' } } }));
+    expect(isEmptyDay(mapped)).toBe(false);
+  });
+
+  it('rotula las tarifas', () => {
+    expect(taxLabel(tax)).toBe('IVA 19 (19 %)');
+    expect(taxLabel({ tax_name: 'Exento', tax_rate: '0.00', is_exempt: true })).toBe('Exento');
+    expect(taxLabel({ tax_name: null, tax_rate: '0.00', is_exempt: true })).toBe('Exento');
+    expect(taxLabel({ tax_name: null, tax_rate: '0.00', is_exempt: false })).toBe('Sin IVA');
   });
 });
 

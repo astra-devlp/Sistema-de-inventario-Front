@@ -46,6 +46,77 @@
         }
         <td class="report__num">{{ formatCop(section().net.total) }}</td>
       </tr>
+      @if (section().collections; as collected) {
+        @if (collected.count > 0) {
+          <tr>
+            <th scope="row">Abonos de clientes</th>
+            <td class="report__num">{{ collected.count }}</td>
+            @for (method of methods; track method) {
+              <td class="report__num">{{ formatCop(collected.by_method[method]) }}</td>
+            }
+            <td class="report__num">{{ formatCop(collected.total) }}</td>
+          </tr>
+          @if (section().net_with_collections; as withCollections) {
+            <tr class="report__net">
+              <th scope="row">Neto con abonos</th>
+              <td class="report__num"></td>
+              @for (method of methods; track method) {
+                <td class="report__num">{{ formatCop(withCollections.by_method[method]) }}</td>
+              }
+              <td class="report__num">{{ formatCop(withCollections.total) }}</td>
+            </tr>
+          }
+        }
+      }
     </tbody>
   </table>
 </div>
+@if (section().collections?.count) {
+  <p class="hint report__note">{{ collectionsNote }}</p>
+}
+
+@if (section().taxes; as taxes) {
+  @if (taxes.length > 0) {
+    <div class="table-wrap">
+      <table class="table report__table">
+        <caption class="sr-only">IVA por tarifa{{ caption() ? ' · ' + caption() : '' }}</caption>
+        <thead>
+          <tr>
+            <th>IVA por tarifa</th>
+            <th class="report__num">Base vendida</th>
+            <th class="report__num">IVA vendido</th>
+            <th class="report__num">IVA anulado</th>
+            <th class="report__num">IVA devuelto</th>
+            <th class="report__num">Base neta</th>
+            <th class="report__num">IVA neto</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of taxes; track $index) {
+            <tr>
+              <th scope="row">{{ taxLabel(row) }}</th>
+              <td class="report__num">{{ formatCop(row.sales_base) }}</td>
+              <td class="report__num">{{ formatCop(row.sales_tax) }}</td>
+              <td class="report__num">{{ formatCop(row.voids_tax) }}</td>
+              <td class="report__num">{{ formatCop(row.returns_tax) }}</td>
+              <td class="report__num">{{ formatCop(row.net_base) }}</td>
+              <td class="report__num">{{ formatCop(row.net_tax) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+@if (section().discounts; as discounts) {
+  @if (discounts.lines > 0) {
+    <p class="hint report__note">
+      Descuentos: {{ discounts.lines }} renglón(es), {{ formatCop(discounts.total) }} descontados
+      @if (discounts.gift_lines > 0) {
+        ({{ discounts.gift_lines }} obsequio(s)).
+      }
+      {{ discountsNote }}
+    </p>
+  }
+}

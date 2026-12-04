@@ -16,12 +16,49 @@ export interface Net {
   by_method: MethodAmounts;
 }
 
-/** Ventas, anulaciones, devoluciones y neto de un grupo: la sede, una caja o un turno. */
+/** Abonos de clientes recibidos: no son ventas y no entran al `net`. */
+export interface Collections {
+  count: number;
+  total: string;
+  by_method: MethodAmounts;
+}
+
+/** Una tarifa de IVA del día (como quedó copiada en los renglones): base e IVA vendidos, anulados y devueltos. */
+export interface TaxBreakdown {
+  tax_name: string | null;
+  tax_rate: string;
+  is_exempt: boolean;
+  sales_base: string;
+  sales_tax: string;
+  voids_base: string;
+  voids_tax: string;
+  returns_base: string;
+  returns_tax: string;
+  net_base: string;
+  net_tax: string;
+}
+
+/** Descuentos y obsequios de las ventas del día. */
+export interface Discounts {
+  lines: number;
+  gift_lines: number;
+  total: string;
+}
+
+/**
+ * Ventas, anulaciones, devoluciones y neto de un grupo: la sede, una caja o un turno. Los campos de abonos, IVA y
+ * descuentos son opcionales para tolerar un back anterior; `mapDailyReport` los deja siempre presentes.
+ */
 export interface ReportSection {
   sales: Flow;
   voids: Flow;
   returns: Flow;
   net: Net;
+  collections?: Collections;
+  /** `net` + abonos por medio: en efectivo, el movimiento real de caja del día. */
+  net_with_collections?: Net;
+  taxes?: TaxBreakdown[];
+  discounts?: Discounts;
 }
 
 export interface RegisterReport extends ReportSection {

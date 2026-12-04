@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, forkJoin, of, throwError } from 'rxjs';
+import { STAFF_ROLES } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop, parseMoney } from '@core/money/money';
 import { NO_LOCATION_MESSAGE, needsLocationAssignment } from '@features/locations/location-rules';
@@ -54,7 +55,7 @@ export class ShiftPage {
   protected readonly detail = signal<Shift | null>(null);
 
   /** Supervisor y Administrador ven la lista de turnos de sus sedes; el Cajero solo ve su turno actual. */
-  protected readonly isStaff = computed(() => this.auth.hasRole('Administrador', 'Supervisor'));
+  protected readonly isStaff = computed(() => this.auth.hasRole(...STAFF_ROLES));
   protected readonly withoutLocation = computed(
     () => !this.loading() && needsLocationAssignment(this.auth.user(), this.assigned()),
   );
@@ -80,8 +81,8 @@ export class ShiftPage {
     return this.locationNames().get(id) ?? `Sede ${id}`;
   }
 
-  protected userName(id: number): string {
-    return this.userNames().get(id) ?? `Usuario #${id}`;
+  protected userName(id: number, apiName?: string | null): string {
+    return this.userNames().get(id) ?? apiName ?? `Usuario #${id}`;
   }
 
   protected onRegister(event: Event): void {
