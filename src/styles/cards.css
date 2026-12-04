@@ -457,3 +457,68 @@
     animation: none;
   }
 }
+
+/* Primeros pasos de una empresa nueva (features/onboarding). */
+.onboarding {
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.onboarding__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.onboarding__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.onboarding__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.onboarding__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.3s ease;
+}
+
+.onboarding__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.onboarding__step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.onboarding__step.is-done .onboarding__text strong {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.onboarding__check {
+  color: var(--primary);
+}
+
+.onboarding__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}

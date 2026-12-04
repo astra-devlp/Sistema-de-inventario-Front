@@ -6,13 +6,14 @@ import { NAV_GROUPS, UPCOMING_NAV, navGroupsForRole } from '@core/navigation/nav
 import type { NavGroup } from '@core/navigation/nav.model';
 import { ThemeService } from '@core/theme/theme.service';
 import { AssistantPanel } from '@features/assistant/assistant-panel';
+import { OnboardingCard } from '@features/onboarding/onboarding-card';
 import { CashRegistersApi, LocationsApi } from '@features/locations/locations.api';
 import { ProductsApi } from '@features/products/products.api';
 import { Icon } from '@shared/ui/icon/icon';
 
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, AssistantPanel],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, AssistantPanel, OnboardingCard],
   templateUrl: './main-layout.html',
 })
 export class MainLayout {
