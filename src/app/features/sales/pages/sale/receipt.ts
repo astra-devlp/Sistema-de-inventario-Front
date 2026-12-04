@@ -4,6 +4,7 @@ import { formatCop } from '@core/money/money';
 import { formatQuantity } from '../../../stock/quantity';
 import { PaymentMethod } from '../../sale-math';
 import { DianDocument, isTrialDocument } from '../../dian-documents';
+import { qrPath } from '../../qr-path';
 import { Sale, SaleLine } from '../../sale.model';
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
@@ -37,6 +38,7 @@ export class Receipt {
 
   protected readonly documentLabel = computed(() => DOCUMENT_LABELS[this.sale().document_type] ?? 'Comprobante interno');
   protected readonly issuer = computed(() => this.sale().issuer);
+  protected readonly invoiceQr = computed(() => qrPath(this.invoice()?.qr_url ?? ''));
   protected readonly issuerName = computed(() => this.issuer()?.legal_name || this.issuer()?.name || null);
   protected readonly issuerPlace = computed(() => [this.issuer()?.address, this.issuer()?.city].filter(Boolean).join(' · '));
   protected readonly hasSaleDiscount = computed(() => Number(this.sale().discount_total ?? 0) > 0);

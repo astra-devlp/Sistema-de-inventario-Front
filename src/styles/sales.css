@@ -341,3 +341,11 @@
   display: block;
   word-break: break-all;
 }
+
+/* QR de la factura electrónica: tamaño fijo para que el lector lo tome también impreso. */
+.receipt__qr {
+  display: block;
+  width: 120px;
+  height: 120px;
+  margin: 8px auto;
+}
