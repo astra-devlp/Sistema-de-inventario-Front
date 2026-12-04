@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { ThemeService } from '@core/theme/theme.service';
 import { lockedMessage } from '@core/auth/password-rules';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-login-page',
@@ -16,6 +17,7 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly theme = inject(ThemeService);
 
+  protected readonly landingUrl = environment.landingUrl;
   protected readonly submitting = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly points = [
