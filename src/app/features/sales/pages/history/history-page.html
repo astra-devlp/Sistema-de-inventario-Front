@@ -1,0 +1,89 @@
+<app-page-header title="Historial de ventas" subtitle="Comprobantes de tu empresa. El cierre del turno sigue sin mostrar el efectivo esperado." />
+
+<section class="card">
+  <div class="toolbar">
+    <div class="toolbar__search">
+      <app-icon name="search" />
+      <input class="input" type="search" placeholder="Recibo" [value]="receiptCode()" (input)="onReceipt($event)" />
+    </div>
+    <select class="select select--auto" aria-label="Sede" (change)="onLocation($event)">
+      <option value="">Todas las sedes</option>
+      @for (location of locations(); track location.id) {
+        <option [value]="location.id">{{ location.name }}</option>
+      }
+    </select>
+    <select class="select select--auto" aria-label="Caja" (change)="onRegister($event)">
+      <option value="">Todas las cajas</option>
+      @for (register of registers(); track register.id) {
+        <option [value]="register.id">{{ register.code }} · {{ register.name }}</option>
+      }
+    </select>
+    <input class="input" type="date" aria-label="Desde" [value]="dateFrom()" (change)="onDate('from', $event)" />
+    <input class="input" type="date" aria-label="Hasta" [value]="dateTo()" (change)="onDate('to', $event)" />
+  </div>
+
+  @if (error() || reprintError()) {
+    <p class="auth-error" style="margin: 16px">{{ error() || reprintError() }}</p>
+  }
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Recibo</th>
+          <th>Fecha</th>
+          <th>Sede</th>
+          <th>Caja</th>
+          <th>Cajero</th>
+          <th>Cliente</th>
+          <th>Total</th>
+          <th>Estado</th>
+          <th class="col-actions">Recibo</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td class="text-mono">{{ row.receipt_code }}</td>
+            <td>{{ row.created_at | date: 'dd/MM/yyyy HH:mm' : bogota }}</td>
+            <td>{{ row.location_name }}</td>
+            <td>{{ row.cash_register_code }}</td>
+            <td>{{ row.user_name }}</td>
+            <td>{{ row.customer_name || 'Consumidor final' }}</td>
+            <td>{{ formatCop(row.total) }}</td>
+            <td>{{ row.status === 'anulada' ? 'Anulada' : 'Completada' }}</td>
+            <td class="col-actions">
+              <button type="button" class="btn btn--outline" (click)="openReceipt(row)">Ver</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="9">
+              <div class="empty-state">
+                <p class="empty-state__title">{{ loading() ? 'Cargando ventas…' : 'No hay ventas con ese filtro' }}</p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (total() > 50) {
+    <div class="toolbar">
+      <button type="button" class="btn btn--outline" [disabled]="offset() === 0" (click)="previous()">Anteriores</button>
+      <span class="text-muted">{{ offset() + 1 }}–{{ offset() + rows().length }} de {{ total() }}</span>
+      <button type="button" class="btn btn--outline" [disabled]="offset() + rows().length >= total()" (click)="next()">Siguientes</button>
+    </div>
+  }
+</section>
+
+<app-modal [open]="reprint() !== null" title="Recibo" size="sm" (closed)="reprint.set(null)">
+  @if (reprint(); as sale) {
+    <app-receipt [sale]="sale" />
+  }
+  <div modal-footer>
+    <button type="button" class="btn btn--outline" (click)="reprint.set(null)">Cerrar</button>
+    <button type="button" class="btn btn--primary" (click)="print()">Imprimir</button>
+  </div>
+</app-modal>

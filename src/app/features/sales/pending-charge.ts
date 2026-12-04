@@ -32,7 +32,6 @@ function isPending(value: unknown): value is PendingCharge {
     v['items'].length > 0 &&
     v['items'].every((i) => typeof i?.product_id === 'number' && typeof i?.quantity === 'string') &&
     Array.isArray(v['payments']) &&
-    v['payments'].length > 0 &&
     v['payments'].every((p) => METHODS.includes(p?.method) && typeof p?.amount === 'string')
   );
 }
@@ -41,7 +40,16 @@ function isPending(value: unknown): value is PendingCharge {
 export function savePendingCharge(payload: SaleCreatePayload, userId: number, now: Date = new Date()): void {
   const record: PendingCharge = {
     idempotency_key: payload.idempotency_key,
-    items: payload.items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+    // Lo que cambia el cobro (presentación, descuentos, IMEI) viaja igual: un reintento con la misma clave debe ser idéntico.
+    items: payload.items.map((i) => ({
+      product_id: i.product_id,
+      quantity: i.quantity,
+      ...(i.imei ? { imei: i.imei } : {}),
+      ...(i.presentation_id !== undefined ? { presentation_id: i.presentation_id } : {}),
+      ...(i.discount_percent !== undefined ? { discount_percent: i.discount_percent } : {}),
+      ...(i.discount_amount !== undefined ? { discount_amount: i.discount_amount } : {}),
+      ...(i.gift ? { gift: true } : {}),
+    })),
     payments: payload.payments.map((p) =>
       p.reference ? { method: p.method, amount: p.amount, reference: p.reference } : { method: p.method, amount: p.amount },
     ),
@@ -76,7 +84,7 @@ export function clearPendingCharge(): void {
   }
 }
 
-/** El cuerpo tal como se envía: sin los campos propios del almacenamiento. */
+/** El cuerpo tal como se envía: sin los campos propios del almacenamiento y sin credenciales (nunca se guardaron). */
 export function pendingPayload(pending: PendingCharge): SaleCreatePayload {
   return {
     idempotency_key: pending.idempotency_key,

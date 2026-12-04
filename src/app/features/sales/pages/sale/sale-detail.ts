@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { catchError, of } from 'rxjs';
+import { COMPANY_ADMIN_ROLE } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { UsersApi } from '@features/users/users.api';
@@ -55,7 +56,7 @@ export class SaleDetail {
       this.loadReturns(id);
     });
     // Solo el Administrador puede listar usuarios; los demás ven «Usuario #id».
-    if (this.auth.hasRole('Administrador')) {
+    if (this.auth.hasRole(COMPANY_ADMIN_ROLE)) {
       this.usersApi
         .list()
         .pipe(catchError(() => of([])))

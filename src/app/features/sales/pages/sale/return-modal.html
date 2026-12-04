@@ -31,6 +31,9 @@
           <tr [class.row--error]="rowChecks().get(line.id)?.error || rowServerErrors().has(line.id)">
             <td>
               {{ line.product_name }}
+              @if (line.presentation_name) {
+                <small class="hint">{{ line.presentation_name }}: se devuelve en unidades</small>
+              }
               @if (rowChecks().get(line.id)?.error; as e) {
                 <small class="field-error" role="alert">{{ e }}</small>
               }

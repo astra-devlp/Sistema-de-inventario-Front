@@ -1,63 +1,123 @@
 import type { UnitType } from '@features/products/catalog.model';
-import { MAX_LINES, MAX_LINE_QUANTITY, cartTotal, hasSellablePrice } from './sale-math';
+import { LineDiscountInput, MAX_LINES, MAX_LINE_QUANTITY, cartTotal, discountCents, hasSellablePrice, lineTotalCents } from './sale-math';
 import { addQuantity, compareQuantity, parseQuantity } from '../stock/quantity';
-import { LookupResponse, PosProduct } from './sale.model';
+import { LookupResponse, PosPresentation, PosProduct } from './sale.model';
 
 export interface CartLine {
   product: PosProduct;
-  /** Cadena decimal: nunca `number`. */
+  /** Cadena decimal: nunca `number`. Con `presentation`, número de presentaciones (entero). */
   quantity: string;
   unitType: UnitType | null;
+  /** Opcional. Vacío si no aplica. */
+  imei?: string;
+  /** Si se vende por presentación (caja, paquete…); si no, por unidad. */
+  presentation?: PresentationRef;
+  /** Descuento u obsequio del renglón. */
+  discount?: LineDiscountInput;
+}
+
+/** Lo que el carrito recuerda de una presentación. */
+export type PresentationRef = Pick<PosPresentation, 'id' | 'name' | 'factor' | 'price_with_tax'>;
+
+/** Identidad de un renglón: producto y presentación (la unidad y una caja del mismo producto son dos renglones). */
+export function lineKey(line: { product: { id: number }; presentation?: { id: number } | null }): string {
+  return line.presentation ? `${line.product.id}:${line.presentation.id}` : `${line.product.id}`;
+}
+
+/** Precio con IVA de la unidad de venta: el de la presentación si la hay. */
+export function linePrice(line: Pick<CartLine, 'product' | 'presentation'>): string {
+  return line.presentation?.price_with_tax ?? line.product.price_with_tax;
 }
 
 export type CartResult = { ok: true; lines: CartLine[] } | { ok: false; error: string };
 
 /** Valida una cantidad del carrito: por unidad (enteras si es «Cantidad»), hasta 3 decimales y máximo 100000. */
-export function validateLineQuantity(raw: string, unitType: UnitType | null): { ok: true; value: string } | { ok: false; error: string } {
-  const parsed = parseQuantity(raw, unitType);
+export function validateLineQuantity(
+  raw: string,
+  unitType: UnitType | null,
+  presentation?: PresentationRef,
+): { ok: true; value: string } | { ok: false; error: string } {
+  // Las presentaciones se venden completas, sea cual sea la unidad del producto.
+  const parsed = parseQuantity(raw, presentation ? 'Cantidad' : unitType);
   if (!parsed.ok) return parsed;
   if (compareQuantity(parsed.value, MAX_LINE_QUANTITY) > 0) {
     return { ok: false, error: `La cantidad por renglón no puede superar ${MAX_LINE_QUANTITY}` };
   }
+  // En unidades base (presentaciones × factor) el renglón tampoco puede pasar del máximo.
+  if (presentation && BigInt(parsed.value) * BigInt(presentation.factor) > BigInt(MAX_LINE_QUANTITY)) {
+    return { ok: false, error: `La cantidad por renglón no puede superar ${MAX_LINE_QUANTITY} unidades` };
+  }
   return parsed;
 }
 
-/** Agrega una unidad del producto: si ya está en el carrito suma 1 a su renglón (un producto por renglón). */
-export function addProduct(lines: CartLine[], product: PosProduct, unitType: UnitType | null): CartResult {
-  if (!hasSellablePrice(product.price_with_tax)) {
+/**
+ * Agrega una unidad del producto (o una presentación): si ya está en el carrito suma 1 a su renglón. Un renglón por
+ * producto y presentación.
+ */
+export function addProduct(lines: CartLine[], product: PosProduct, unitType: UnitType | null, presentation?: PresentationRef): CartResult {
+  const price = presentation?.price_with_tax ?? product.price_with_tax;
+  if (!hasSellablePrice(price)) {
     return { ok: false, error: `«${product.name}» no tiene precio: ponle un precio antes de venderlo` };
   }
-  const index = lines.findIndex((line) => line.product.id === product.id);
+  const candidate = { product, presentation };
+  const key = lineKey(candidate);
+  const index = lines.findIndex((line) => lineKey(line) === key);
   if (index === -1) {
     if (lines.length >= MAX_LINES) return { ok: false, error: `El carrito admite como máximo ${MAX_LINES} renglones` };
-    return { ok: true, lines: [...lines, { product, quantity: '1', unitType }] };
+    const added: CartLine = { product, quantity: '1', unitType, ...(presentation ? { presentation } : {}) };
+    return { ok: true, lines: [...lines, added] };
   }
   const quantity = addQuantity(lines[index].quantity, '1');
-  const checked = validateLineQuantity(quantity, lines[index].unitType);
+  const checked = validateLineQuantity(quantity, lines[index].unitType, presentation);
   if (!checked.ok) return { ok: false, error: `${product.name}: ${checked.error}` };
   return { ok: true, lines: lines.map((line, i) => (i === index ? { ...line, quantity: checked.value } : line)) };
 }
 
 /** Cambia la cantidad de un renglón tras validarla. */
-export function setLineQuantity(lines: CartLine[], productId: number, raw: string): CartResult {
-  const index = lines.findIndex((line) => line.product.id === productId);
+export function setLineQuantity(lines: CartLine[], key: string, raw: string): CartResult {
+  const index = lines.findIndex((line) => lineKey(line) === key);
   if (index === -1) return { ok: true, lines };
-  const checked = validateLineQuantity(raw, lines[index].unitType);
+  const checked = validateLineQuantity(raw, lines[index].unitType, lines[index].presentation);
   if (!checked.ok) return { ok: false, error: checked.error };
   return { ok: true, lines: lines.map((line, i) => (i === index ? { ...line, quantity: checked.value } : line)) };
 }
 
-export function removeLine(lines: CartLine[], productId: number): CartLine[] {
-  return lines.filter((line) => line.product.id !== productId);
+/** Pone o quita (`null`) el descuento de un renglón. Valida contra el total del renglón; el back es quien manda. */
+export function setLineDiscount(lines: CartLine[], key: string, discount: LineDiscountInput | null): CartResult {
+  const index = lines.findIndex((line) => lineKey(line) === key);
+  if (index === -1) return { ok: true, lines };
+  const line = lines[index];
+  if (discount) {
+    const checked = discountCents(lineTotalCents(linePrice(line), line.quantity), discount);
+    if (!checked.ok) return { ok: false, error: checked.error };
+  }
+  const { discount: _previous, ...rest } = line;
+  return { ok: true, lines: lines.map((row, i) => (i === index ? (discount ? { ...rest, discount } : rest) : row)) };
+}
+
+export function removeLine(lines: CartLine[], key: string): CartLine[] {
+  return lines.filter((line) => lineKey(line) !== key);
+}
+
+/** Error del descuento de un renglón con su cantidad actual (p. ej. un descuento en dinero que dejó de caber), o `null`. */
+export function lineDiscountError(line: CartLine): string | null {
+  if (!line.discount) return null;
+  const checked = discountCents(lineTotalCents(linePrice(line), line.quantity), line.discount);
+  return checked.ok ? null : checked.error;
+}
+
+/** El carrito tiene algún descuento u obsequio (el cajero puede necesitar la autorización de un supervisor). */
+export function hasDiscounts(lines: CartLine[]): boolean {
+  return lines.some((line) => line.discount !== undefined);
 }
 
 /** Total de la vista previa del carrito. */
 export function cartPreviewTotal(lines: CartLine[]): string {
-  return cartTotal(lines.map((line) => ({ priceWithTax: line.product.price_with_tax, quantity: line.quantity })));
+  return cartTotal(lines.map((line) => ({ priceWithTax: linePrice(line), quantity: line.quantity, discount: line.discount })));
 }
 
 export type LookupDecision =
-  | { action: 'add'; product: PosProduct }
+  | { action: 'add'; product: PosProduct; presentation?: PosPresentation }
   | { action: 'choose'; products: PosProduct[]; hasMore: boolean }
   | { action: 'none' };
 
@@ -68,7 +128,9 @@ export type LookupDecision =
 export function decideLookup(response: LookupResponse): LookupDecision {
   if (response.match === 'none' || response.items.length === 0) return { action: 'none' };
   if ((response.match === 'code' || response.match === 'sku') && response.items.length === 1) {
-    return { action: 'add', product: response.items[0] };
+    const product = response.items[0];
+    // Un código de presentación llega con `presentation`: se agrega esa, no la unidad.
+    return product.presentation ? { action: 'add', product, presentation: product.presentation } : { action: 'add', product };
   }
   return { action: 'choose', products: response.items, hasMore: response.has_more };
 }

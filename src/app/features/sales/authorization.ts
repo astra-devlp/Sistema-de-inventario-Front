@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import type { UserRole } from '@core/auth/auth.model';
+import { COMPANY_ADMIN_ROLE, COMPANY_CASHIER_ROLE, type UserRole } from '@core/auth/auth.model';
 import { retryAfterSeconds } from '@core/api/api-error';
 
 export type AuthAction = 'void' | 'return';
@@ -26,7 +26,7 @@ export const WINDOW_EXPIRED_NOTICE = 'El plazo de devolución de esta venta venc
 export function authorizationPlan(role: UserRole | null | undefined, action: AuthAction, windowExpired: boolean): AuthPlan {
   const adminOnly = action === 'return' && windowExpired;
   return {
-    askUpFront: role === 'Usuario' || (adminOnly && role === 'Supervisor'),
+    askUpFront: role === COMPANY_CASHIER_ROLE || (adminOnly && role === 'Supervisor'),
     who: adminOnly ? 'administrador' : 'supervisor',
     notice: adminOnly ? WINDOW_EXPIRED_NOTICE : null,
   };

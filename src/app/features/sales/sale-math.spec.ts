@@ -1,5 +1,7 @@
 import {
   cartTotal,
+  discountCents,
+  lineNetCents,
   hasSellablePrice,
   lineAmounts,
   lineTotal,
@@ -214,5 +216,34 @@ describe('settlePayments con crédito', () => {
   it('el crédito no puede superar el total', () => {
     const result = settlePayments('1190.00', credit('2000'), { hasCustomer: true });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe('descuentos por renglón (mismos casos que line_discount del back)', () => {
+  it('porcentaje redondea el dinero al centavo y devuelve el porcentaje', () => {
+    expect(discountCents(119000n, { kind: 'percent', value: '10' })).toEqual({ ok: true, cents: 11900n, percent: '10.00' });
+    expect(discountCents(100001n, { kind: 'percent', value: '33.33' })).toMatchObject({ ok: true, cents: 33330n });
+  });
+
+  it('dinero: el porcentaje efectivo sale del dinero, y no puede pasar del total', () => {
+    expect(discountCents(100000n, { kind: 'amount', value: '250' })).toEqual({ ok: true, cents: 25000n, percent: '25.00' });
+    expect(discountCents(100000n, { kind: 'amount', value: '2500' }).ok).toBe(false);
+  });
+
+  it('obsequio descuenta todo el renglón', () => {
+    expect(discountCents(357000n, { kind: 'gift' })).toEqual({ ok: true, cents: 357000n, percent: '100.00' });
+    expect(lineNetCents({ priceWithTax: '3570.00', quantity: '1', discount: { kind: 'gift' } })).toBe(0n);
+  });
+
+  it('rechaza valores inválidos', () => {
+    expect(discountCents(10000n, { kind: 'percent', value: '0' }).ok).toBe(false);
+    expect(discountCents(10000n, { kind: 'percent', value: '100.01' }).ok).toBe(false);
+    expect(discountCents(10000n, { kind: 'percent', value: '1.234' }).ok).toBe(false);
+    expect(discountCents(10000n, { kind: 'amount', value: 'abc' }).ok).toBe(false);
+    expect(discountCents(10000n, { kind: 'amount', value: '100.01' }).ok).toBe(false);
+  });
+
+  it('settlePayments con total 0 acepta no pagar nada', () => {
+    expect(settlePayments('0.00', [])).toMatchObject({ ok: true, applied: [], change: '0.00' });
   });
 });

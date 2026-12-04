@@ -1,7 +1,8 @@
 import { centsToMoney, moneyToCents } from './sale-math';
 import { SaleCreatePayload } from './sale.model';
 
-type Body = Omit<SaleCreatePayload, 'idempotency_key'>;
+/** Sin la autorización: quién autoriza no cambia la petición (el back tampoco la incluye en la huella). */
+type Body = Omit<SaleCreatePayload, 'idempotency_key' | 'authorization'>;
 
 function quantityKey(value: string): string {
   const [int, frac = ''] = value.trim().split('.');
@@ -15,7 +16,21 @@ function quantityKey(value: string): string {
  */
 export function requestFingerprint(body: Body): string {
   return JSON.stringify({
-    items: body.items.map((item) => [item.product_id, quantityKey(item.quantity)]),
+    items: body.items.map((item) => {
+      const imei = item.imei?.trim() ?? '';
+      const base: unknown[] = imei ? [item.product_id, quantityKey(item.quantity), imei] : [item.product_id, quantityKey(item.quantity)];
+      const hasExtras =
+        item.presentation_id !== undefined || item.discount_percent !== undefined || item.discount_amount !== undefined || item.gift;
+      if (hasExtras) {
+        base.push({
+          presentation: item.presentation_id ?? null,
+          percent: item.discount_percent === undefined ? null : centsToMoney(moneyToCents(item.discount_percent)),
+          amount: item.discount_amount === undefined ? null : centsToMoney(moneyToCents(item.discount_amount)),
+          gift: item.gift === true,
+        });
+      }
+      return base;
+    }),
     payments: body.payments
       .map((payment) => [payment.method, centsToMoney(moneyToCents(payment.amount)), payment.reference ?? ''])
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),

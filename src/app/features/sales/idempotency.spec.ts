@@ -44,8 +44,46 @@ describe('requestFingerprint (misma normalización que el back)', () => {
     ['otro medio', { ...base, payments: [{ method: 'transferencia', amount: '100', reference: 'AP-1' }, base.payments[1]] }],
     ['otra referencia', { ...base, payments: [{ method: 'tarjeta', amount: '100', reference: 'AP-2' }, base.payments[1]] }],
     ['otro cliente', { ...base, customer_id: 7 }],
+    [
+      'otro IMEI',
+      {
+        ...base,
+        items: [{ product_id: 1, quantity: '2', imei: '111' }, base.items[1]],
+      },
+    ],
   ])('cambia con %s', (_name, other) => {
     expect(requestFingerprint(other)).not.toBe(requestFingerprint(base));
+  });
+
+  it('el IMEI vacío no cambia la huella (igual que el back)', () => {
+    const withEmpty = {
+      ...base,
+      items: [
+        { product_id: 1, quantity: '2', imei: '  ' },
+        base.items[1],
+      ],
+    };
+    expect(requestFingerprint(withEmpty)).toBe(requestFingerprint(base));
+  });
+});
+
+describe('requestFingerprint con presentación y descuentos', () => {
+  const withExtras = (extra: Record<string, unknown>): Body => ({ ...base, items: [{ product_id: 1, quantity: '2', ...extra }, base.items[1]] });
+
+  it('sin presentación ni descuento no cambia la huella de siempre', () => {
+    expect(requestFingerprint(withExtras({}))).toBe(requestFingerprint(base));
+  });
+
+  it('presentación, descuento y obsequio cambian la huella', () => {
+    const plain = requestFingerprint(base);
+    expect(requestFingerprint(withExtras({ presentation_id: 7 }))).not.toBe(plain);
+    expect(requestFingerprint(withExtras({ discount_percent: '10' }))).not.toBe(plain);
+    expect(requestFingerprint(withExtras({ gift: true }))).not.toBe(plain);
+    expect(requestFingerprint(withExtras({ discount_percent: '10' }))).not.toBe(requestFingerprint(withExtras({ discount_amount: '10' })));
+  });
+
+  it('el descuento se normaliza como dinero', () => {
+    expect(requestFingerprint(withExtras({ discount_percent: '10' }))).toBe(requestFingerprint(withExtras({ discount_percent: '10.00' })));
   });
 });
 

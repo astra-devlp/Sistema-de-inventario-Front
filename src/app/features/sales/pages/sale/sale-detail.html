@@ -35,7 +35,12 @@
       <tbody>
         @for (line of sale().lines; track line.id) {
           <tr>
-            <td>{{ line.product_name }}</td>
+            <td>
+              {{ line.product_name }}
+              @if (line.presentation_name) {
+                <small class="hint">{{ formatQuantity(line.sold_quantity ?? line.quantity) }} × {{ line.presentation_name }} (cantidades en unidades)</small>
+              }
+            </td>
             <td>{{ formatQuantity(line.quantity) }}</td>
             <td>{{ formatQuantity(line.returned_quantity) }}</td>
           </tr>

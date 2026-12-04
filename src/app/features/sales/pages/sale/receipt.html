@@ -36,12 +36,28 @@
     <tbody>
       @for (line of sale().lines; track line.id) {
         <tr>
-          <td colspan="2">{{ line.product_name }}</td>
+          <td colspan="2">
+            {{ line.product_name }}
+            @if (line.imei) { <span> · IMEI {{ line.imei }}</span> }
+          </td>
         </tr>
         <tr class="receipt__detail">
-          <td>{{ formatQuantity(line.quantity) }} × {{ formatCop(line.unit_price_with_tax) }}</td>
+          @if (line.presentation_name) {
+            <td>
+              {{ formatQuantity(line.sold_quantity ?? line.quantity) }} × {{ line.presentation_name }}
+              ({{ formatQuantity(line.quantity) }} und) × {{ formatCop(line.unit_price_with_tax) }}
+            </td>
+          } @else {
+            <td>{{ formatQuantity(line.quantity) }} × {{ formatCop(line.unit_price_with_tax) }}</td>
+          }
           <td class="receipt__num">{{ formatCop(line.line_total) }}</td>
         </tr>
+        @if (hasDiscount(line)) {
+          <tr class="receipt__detail">
+            <td>{{ line.line_total === '0.00' ? 'Obsequio' : 'Descuento' + (line.discount_percent ? ' ' + formatQuantity(line.discount_percent) + '%' : '') }}</td>
+            <td class="receipt__num">-{{ formatCop(line.discount_amount ?? '0') }}</td>
+          </tr>
+        }
       }
     </tbody>
   </table>
@@ -56,6 +72,9 @@
       </div>
     }
     <div><dt>IVA</dt><dd>{{ formatCop(sale().tax_total) }}</dd></div>
+    @if (hasSaleDiscount()) {
+      <div class="receipt__detail"><dt>Descuentos incluidos</dt><dd>{{ formatCop(sale().discount_total ?? '0') }}</dd></div>
+    }
     <div class="receipt__total"><dt>TOTAL</dt><dd>{{ formatCop(sale().total) }}</dd></div>
   </dl>
   <hr />

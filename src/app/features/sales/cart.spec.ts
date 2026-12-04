@@ -1,4 +1,16 @@
-import { CartLine, addProduct, cartPreviewTotal, decideLookup, removeLine, setLineQuantity, validateLineQuantity } from './cart';
+import {
+  CartLine,
+  addProduct,
+  cartPreviewTotal,
+  decideLookup,
+  lineDiscountError,
+  lineKey,
+  linePrice,
+  removeLine,
+  setLineDiscount,
+  setLineQuantity,
+  validateLineQuantity,
+} from './cart';
 import { PosProduct } from './sale.model';
 
 const product = (id: number, price = '3570.00', name = `Producto ${id}`): PosProduct => ({
@@ -69,6 +81,15 @@ describe('addProduct', () => {
   });
 });
 
+describe('IMEI opcional en el carrito', () => {
+  it('cambiar la cantidad conserva el IMEI del renglón', () => {
+    const withImei: CartLine[] = [{ product: product(1), quantity: '1', unitType: 'Cantidad', imei: '356938035643809' }];
+    const result = setLineQuantity(withImei, '1', '3');
+    expect(result.ok && result.lines[0].imei).toBe('356938035643809');
+    expect(result.ok && result.lines[0].quantity).toBe('3');
+  });
+});
+
 describe('cantidad del renglón', () => {
   it('se valida por unidad: enteras en «Cantidad», hasta 3 decimales en las demás', () => {
     expect(validateLineQuantity('2.5', 'Cantidad')).toEqual({
@@ -88,18 +109,71 @@ describe('cantidad del renglón', () => {
 
   it('setLineQuantity solo cambia el renglón indicado y no toca el carrito si es inválida', () => {
     const lines = [line(product(1), '1'), line(product(2), '1')];
-    const ok = setLineQuantity(lines, 2, '5');
+    const ok = setLineQuantity(lines, '2', '5');
     expect(ok.ok && ok.lines.map((l) => l.quantity)).toEqual(['1', '5']);
-    expect(setLineQuantity(lines, 2, 'abc').ok).toBe(false);
+    expect(setLineQuantity(lines, '2', 'abc').ok).toBe(false);
   });
 
   it('removeLine quita un renglón', () => {
-    expect(removeLine([line(product(1), '1'), line(product(2), '1')], 1).map((l) => l.product.id)).toEqual([2]);
+    expect(removeLine([line(product(1), '1'), line(product(2), '1')], '1').map((l) => l.product.id)).toEqual([2]);
   });
 });
 
 describe('cartPreviewTotal', () => {
   it('suma los renglones redondeados: 2 gaseosas + 1 arroz = 11340', () => {
     expect(cartPreviewTotal([line(product(1, '3570.00'), '2'), line(product(2, '4200.00'), '1')])).toBe('11340.00');
+  });
+});
+
+describe('venta por presentación', () => {
+  const caja = { id: 7, name: 'Caja x6', factor: 6, price_with_tax: '19000.00' };
+
+  it('es otro renglón del mismo producto, con su precio y su llave', () => {
+    const first = addProduct([], product(1), 'Cantidad');
+    const both = first.ok && addProduct(first.lines, product(1), 'Cantidad', caja);
+    expect(both && both.ok && both.lines.map(lineKey)).toEqual(['1', '1:7']);
+    expect(both && both.ok && linePrice(both.lines[1])).toBe('19000.00');
+  });
+
+  it('agregar la misma presentación otra vez suma 1', () => {
+    const first = addProduct([], product(1), 'Cantidad', caja);
+    const second = first.ok && addProduct(first.lines, product(1), 'Cantidad', caja);
+    expect(second && second.ok && second.lines.map((l) => l.quantity)).toEqual(['2']);
+  });
+
+  it('la cantidad de una presentación es entera aunque el producto sea de peso', () => {
+    expect(validateLineQuantity('1.5', 'Peso', caja).ok).toBe(false);
+    expect(validateLineQuantity('2', 'Peso', caja)).toEqual({ ok: true, value: '2' });
+  });
+
+  it('la presentación sin precio no se puede vender', () => {
+    expect(addProduct([], product(1), 'Cantidad', { ...caja, price_with_tax: '0.00' }).ok).toBe(false);
+  });
+});
+
+describe('descuentos del renglón', () => {
+  const lines = [line(product(1, '1000.00'), '2')];
+
+  it('porcentaje, dinero y obsequio entran en el total de la vista previa', () => {
+    const pct = setLineDiscount(lines, '1', { kind: 'percent', value: '10' });
+    expect(pct.ok && cartPreviewTotal(pct.lines)).toBe('1800.00');
+    const amount = setLineDiscount(lines, '1', { kind: 'amount', value: '500' });
+    expect(amount.ok && cartPreviewTotal(amount.lines)).toBe('1500.00');
+    const gift = setLineDiscount(lines, '1', { kind: 'gift' });
+    expect(gift.ok && cartPreviewTotal(gift.lines)).toBe('0.00');
+  });
+
+  it('un descuento inválido no se aplica y quitarlo lo borra', () => {
+    expect(setLineDiscount(lines, '1', { kind: 'percent', value: '101' }).ok).toBe(false);
+    expect(setLineDiscount(lines, '1', { kind: 'amount', value: '2001' }).ok).toBe(false);
+    const applied = setLineDiscount(lines, '1', { kind: 'gift' });
+    const removed = applied.ok && setLineDiscount(applied.lines, '1', null);
+    expect(removed && removed.ok && removed.lines[0].discount).toBeUndefined();
+  });
+
+  it('lineDiscountError detecta un descuento en dinero que dejó de caber al bajar la cantidad', () => {
+    const row: CartLine = { ...line(product(1, '1000.00'), '1'), discount: { kind: 'amount', value: '1500' } };
+    expect(lineDiscountError(row)).toContain('supera');
+    expect(lineDiscountError({ ...row, discount: { kind: 'amount', value: '500' } })).toBeNull();
   });
 });

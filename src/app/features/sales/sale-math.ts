@@ -62,14 +62,55 @@ export function lineAmounts(priceWithTax: string, quantity: string, taxRate: str
   return { base: centsToMoney(base), tax: centsToMoney(total - base), total: centsToMoney(total) };
 }
 
-export interface CartPriceLine {
-  priceWithTax: string;
-  quantity: string;
+// ---- descuentos y obsequios ------------------------------------------------------------------------------
+
+/** Descuento de un renglón: porcentaje, dinero (con IVA) u obsequio (100 %). Solo uno, como en el back. */
+export type LineDiscountInput =
+  | { kind: 'percent'; value: string }
+  | { kind: 'amount'; value: string }
+  | { kind: 'gift' };
+
+export type DiscountResult = { ok: true; cents: bigint; percent: string | null } | { ok: false; error: string };
+
+/**
+ * Descuento de un renglón sobre su total con IVA sin descontar, como `line_discount` del back: el porcentaje va en
+ * (0, 100] con hasta 2 decimales; el dinero, mayor que cero, con hasta 2 decimales y sin pasar del total del renglón.
+ * `percent` es el porcentaje efectivo (`null` sin descuento).
+ */
+export function discountCents(listCents: bigint, discount: LineDiscountInput | null | undefined): DiscountResult {
+  if (!discount) return { ok: true, cents: 0n, percent: null };
+  if (discount.kind === 'gift') return { ok: true, cents: listCents, percent: '100.00' };
+  const text = discount.value.trim().replace(',', '.');
+  if (!NUMBER_RE.test(text)) return { ok: false, error: 'El descuento no es un número válido' };
+  if ((text.split('.')[1]?.replace(/0+$/, '').length ?? 0) > 2) return { ok: false, error: 'El descuento admite como máximo 2 decimales' };
+  const value = scaled(text, 2);
+  if (discount.kind === 'percent') {
+    if (value <= 0n || value > 10000n) return { ok: false, error: 'El descuento en porcentaje debe ser mayor que 0 y como máximo 100' };
+    return { ok: true, cents: divRound(listCents * value, 10000n), percent: centsToMoney(value) };
+  }
+  if (value <= 0n) return { ok: false, error: 'El descuento debe ser mayor que cero' };
+  if (value > listCents) return { ok: false, error: `El descuento (${centsToMoney(value)}) supera el total del renglón (${centsToMoney(listCents)})` };
+  return { ok: true, cents: value, percent: centsToMoney(divRound(value * 10000n, listCents)) };
 }
 
-/** Total de la vista previa: suma de los renglones, cada uno redondeado por separado. */
+export interface CartPriceLine {
+  /** Precio con IVA de la unidad de venta (la presentación si la hay). */
+  priceWithTax: string;
+  /** Cantidad en la unidad de venta (presentaciones si la hay). */
+  quantity: string;
+  discount?: LineDiscountInput | null;
+}
+
+/** Total del renglón ya descontado; un descuento inválido no descuenta (la pantalla muestra su error aparte). */
+export function lineNetCents(line: CartPriceLine): bigint {
+  const list = lineTotalCents(line.priceWithTax, line.quantity);
+  const discount = discountCents(list, line.discount);
+  return discount.ok ? list - discount.cents : list;
+}
+
+/** Total de la vista previa: suma de los renglones, cada uno redondeado por separado y ya descontado. */
 export function cartTotal(lines: CartPriceLine[]): string {
-  return centsToMoney(lines.reduce((sum, line) => sum + lineTotalCents(line.priceWithTax, line.quantity), 0n));
+  return centsToMoney(lines.reduce((sum, line) => sum + lineNetCents(line), 0n));
 }
 
 /** Un producto con precio cero (o negativo, o ilegible) no se puede vender: `producto_sin_precio`. */
@@ -112,7 +153,10 @@ export function settlePayments(total: string, payments: PaymentInput[], options:
   const totalCents = moneyToCents(total);
   const methods = payments.map((p) => p.method);
   if (new Set(methods).size !== methods.length) return { ok: false, error: 'Cada medio de pago puede venir una sola vez' };
-  if (payments.length === 0) return { ok: false, error: 'Agrega al menos un medio de pago' };
+  if (payments.length === 0) {
+    // Una venta de solo obsequios tiene total cero y no lleva pagos.
+    return totalCents === 0n ? { ok: true, applied: [], change: '0.00' } : { ok: false, error: 'Agrega al menos un medio de pago' };
+  }
 
   const amounts = new Map<PaymentMethod, bigint>();
   for (const payment of payments) {

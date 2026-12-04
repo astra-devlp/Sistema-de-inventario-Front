@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { formatCop } from '@core/money/money';
 import { formatQuantity } from '../../../stock/quantity';
 import { PaymentMethod } from '../../sale-math';
-import { Sale } from '../../sale.model';
+import { Sale, SaleLine } from '../../sale.model';
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   efectivo: 'Efectivo',
@@ -36,5 +36,11 @@ export class Receipt {
   protected readonly issuer = computed(() => this.sale().issuer);
   protected readonly issuerName = computed(() => this.issuer()?.legal_name || this.issuer()?.name || null);
   protected readonly issuerPlace = computed(() => [this.issuer()?.address, this.issuer()?.city].filter(Boolean).join(' · '));
+  protected readonly hasSaleDiscount = computed(() => Number(this.sale().discount_total ?? 0) > 0);
   protected readonly voided = computed(() => this.sale().status === 'anulada' || this.sale().voided_at !== null);
+
+  /** El renglón tuvo un descuento u obsequio (los recibos anteriores no traen el campo). */
+  protected hasDiscount(line: SaleLine): boolean {
+    return Number(line.discount_amount ?? 0) > 0;
+  }
 }
