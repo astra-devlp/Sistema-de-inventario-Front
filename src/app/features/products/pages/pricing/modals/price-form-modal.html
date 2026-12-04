@@ -33,13 +33,13 @@
       <label class="label" for="pc-cost">Costo</label>
       <div class="input-group">
         <span class="input-group__addon">$</span>
-        <input id="pc-cost" class="input" type="number" min="0" step="any" placeholder="0.00" formControlName="cost" />
+        <input id="pc-cost" class="input" type="text" inputmode="decimal" placeholder="0.00" formControlName="cost" />
       </div>
     </div>
     <div class="field">
       <label class="label" for="pc-margin">Margen</label>
       <div class="input-group">
-        <input id="pc-margin" class="input" type="number" min="0" step="any" placeholder="0" formControlName="margin" />
+        <input id="pc-margin" class="input" type="text" inputmode="decimal" placeholder="0" formControlName="margin" />
         <span class="input-group__addon">%</span>
       </div>
       <span class="hint">Con costo y margen se calcula el precio sin IVA.</span>
@@ -48,7 +48,7 @@
       <label class="label" for="pc-price">Precio sin IVA <span class="required">*</span></label>
       <div class="input-group">
         <span class="input-group__addon">$</span>
-        <input id="pc-price" class="input" type="number" min="0" step="any" placeholder="0.00" formControlName="price_without_tax" />
+        <input id="pc-price" class="input" type="text" inputmode="decimal" placeholder="0.00" formControlName="price_without_tax" />
       </div>
     </div>
     <div class="field">

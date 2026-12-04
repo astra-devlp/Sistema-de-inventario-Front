@@ -1,6 +1,7 @@
 /** Catálogos que usa el producto: categorías, unidades, presentaciones, IVA, códigos y listas de precios. */
 
-export type Money = number | string;
+/** La API suele mandar decimal en string; number queda por lecturas legacy. */
+export type Money = string | number;
 
 export interface Category {
   id: number;
@@ -94,9 +95,9 @@ export interface PricePayload {
   product_id: number;
   price_list: PriceList;
   presentation_id: number | null;
-  cost: number | null;
-  margin: number | null;
-  price_without_tax: number;
+  cost: string | null;
+  margin: string | null;
+  price_without_tax: string;
 }
 
 /** Lo mínimo del producto que necesitan las pantallas de catálogo. */

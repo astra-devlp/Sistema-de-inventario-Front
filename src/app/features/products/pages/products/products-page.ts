@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { deleteConflictMessage, isConflict } from '@core/api/api-error';
 import { httpErrorMessage } from '@core/auth/auth.service';
 import { ConfirmModal } from '@shared/ui/confirm-modal/confirm-modal';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
+import { parseProductCsv } from '../../product-csv';
 import { ProductsApi } from '../../products.api';
 import { Product, ProductCatalogs, ProductStats, formatMoney } from '../../products.model';
 import { ProductDetailModal } from './modals/product-detail-modal';
@@ -29,6 +31,7 @@ export class ProductsPage {
   protected readonly isActive = signal<boolean | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly importNote = signal<string | null>(null);
   protected readonly modal = signal<ProductModal>(null);
   protected readonly selected = signal<Product | null>(null);
   /** Producto que no se pudo borrar por tener historial: se propone desactivarlo. */
@@ -130,6 +133,60 @@ export class ProductsPage {
     });
   }
 
+  protected async onImport(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.importNote.set(null);
+    this.error.set(null);
+    try {
+      const existing = await firstValueFrom(this.api.list({ query: '', categoryId: null, isActive: null }));
+      const catalogs = this.catalogs();
+      const known = new Set(existing.map((product) => product.sku.trim().toLowerCase()));
+      const rows = parseProductCsv(await file.text());
+      let added = 0;
+      let skipped = 0;
+      let omitted = 0;
+      for (const row of rows) {
+        if (known.has(row.sku.toLowerCase())) {
+          skipped++;
+          continue;
+        }
+        const category = catalogs.categories.find((item) => item.name.toLowerCase() === row.category.toLowerCase())
+          ?? (row.category ? undefined : catalogs.categories[0]);
+        const unit = catalogs.units.find((item) =>
+          item.abbreviation.toLowerCase() === row.unit.toLowerCase() || item.name.toLowerCase() === row.unit.toLowerCase(),
+        ) ?? (row.unit ? undefined : catalogs.units[0]);
+        if (!category || !unit || !row.name || !row.sku) {
+          omitted++;
+          continue;
+        }
+        await firstValueFrom(this.api.create({
+          name: row.name,
+          category_id: category.id,
+          sku: row.sku,
+          unit_id: unit.id,
+          sale_price: row.price,
+          brand: null,
+          description: null,
+          barcode: null,
+          presentation_id: null,
+          cost: null,
+          tax_id: null,
+          min_stock: 0,
+          is_active: true,
+        }));
+        known.add(row.sku.toLowerCase());
+        added++;
+      }
+      this.importNote.set(`Importación: ${added} nuevos, ${skipped} ya existían, ${omitted} omitidos.`);
+      this.reload();
+    } catch (err: unknown) {
+      this.error.set(httpErrorMessage(err, 'No se pudo importar el CSV'));
+    }
+  }
+
   private reload(): void {
     this.load();
     this.api.stats().subscribe({
@@ -154,3 +211,4 @@ export class ProductsPage {
     });
   }
 }
+

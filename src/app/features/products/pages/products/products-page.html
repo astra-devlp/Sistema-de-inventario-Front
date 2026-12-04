@@ -3,11 +3,19 @@
   subtitle="Catálogo con SKU, presentaciones y precios listos para vender e inventariar."
 >
   <div actions>
+    <label class="btn btn--outline">
+      Importar CSV
+      <input type="file" accept=".csv,text/csv" hidden (change)="onImport($event)" />
+    </label>
     <button type="button" class="btn btn--primary" (click)="open('create')">
       <app-icon name="plus" /> Nuevo producto
     </button>
   </div>
 </app-page-header>
+
+@if (importNote()) {
+  <p class="acc-toast" style="margin-bottom: 16px" role="status">{{ importNote() }}</p>
+}
 
 <section class="grid grid--4 mb-4">
   <div class="card stat">

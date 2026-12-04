@@ -2,14 +2,17 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { httpErrorMessage } from '@core/auth/auth.service';
+import { parseMoney } from '@core/money/money';
 import { Modal } from '@shared/ui/modal/modal';
 import { CatalogApi } from '../../../catalog.api';
 import { PRICE_LISTS, Presentation, Price, PriceList, PricePayload, ProductOption, Tax, taxLabel, withTax } from '../../../catalog.model';
 import { formatMoney } from '../../../products.model';
 
-/** Número del formulario o null si el campo está vacío. */
-function numberOrNull(value: number | null | undefined): number | null {
-  return value === null || value === undefined || `${value}` === '' ? null : Number(value);
+function optionalMoney(raw: string): { ok: true; value: string | null } | { ok: false; error: string } {
+  const text = raw.trim();
+  if (!text) return { ok: true, value: null };
+  const parsed = parseMoney(text);
+  return parsed.ok ? { ok: true, value: parsed.value } : parsed;
 }
 
 @Component({
@@ -39,13 +42,13 @@ export class PriceFormModal {
     product_id: new FormControl('', { nonNullable: true }),
     price_list: new FormControl<PriceList>('Detal', { nonNullable: true }),
     presentation_id: new FormControl('', { nonNullable: true }),
-    cost: new FormControl<number | null>(null),
-    margin: new FormControl<number | null>(null),
-    price_without_tax: new FormControl<number | null>(null),
+    cost: new FormControl('', { nonNullable: true }),
+    margin: new FormControl('', { nonNullable: true }),
+    price_without_tax: new FormControl('', { nonNullable: true }),
   });
 
   private readonly productId = signal('');
-  private readonly net = signal<number | null>(null);
+  private readonly net = signal('');
 
   /** IVA del producto elegido; la API calcula y guarda el precio con IVA definitivo. */
   protected readonly productTax = computed(() => {
@@ -54,8 +57,9 @@ export class PriceFormModal {
   });
   protected readonly taxText = computed(() => taxLabel(this.productTax()));
   protected readonly grossPreview = computed(() => {
-    const net = this.net();
-    return net === null || Number.isNaN(net) ? '' : formatMoney(withTax(net, this.productTax()));
+    const parsed = parseMoney(this.net());
+    if (!parsed.ok) return '';
+    return formatMoney(withTax(Number(parsed.value), this.productTax()));
   });
 
   constructor() {
@@ -68,48 +72,44 @@ export class PriceFormModal {
           product_id: price ? String(price.product_id) : '',
           price_list: price?.price_list ?? 'Detal',
           presentation_id: price?.presentation_id ? String(price.presentation_id) : '',
-          cost: price?.cost != null ? Number(price.cost) : null,
-          margin: price?.margin != null ? Number(price.margin) : null,
-          price_without_tax: price ? Number(price.price_without_tax) : null,
+          cost: price?.cost != null ? String(price.cost) : '',
+          margin: price?.margin != null ? String(price.margin) : '',
+          price_without_tax: price ? String(price.price_without_tax) : '',
         });
         this.productId.set(this.form.controls.product_id.value);
-        this.net.set(numberOrNull(this.form.controls.price_without_tax.value));
+        this.net.set(this.form.controls.price_without_tax.value);
       });
     });
 
     this.form.controls.product_id.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => {
       this.productId.set(id);
-      // Al elegir producto en un precio nuevo se propone su costo.
-      if (!this.price() && this.form.controls.cost.value === null) {
+      if (!this.price() && !this.form.controls.cost.value.trim()) {
         const product = this.products().find((item) => String(item.id) === id);
-        if (product?.cost != null) this.form.controls.cost.setValue(Number(product.cost));
+        if (product?.cost != null) this.form.controls.cost.setValue(String(product.cost));
       }
     });
     this.form.controls.cost.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.applyMargin());
     this.form.controls.margin.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.applyMargin());
-    this.form.controls.price_without_tax.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value) => this.net.set(numberOrNull(value)));
+    this.form.controls.price_without_tax.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => this.net.set(value));
   }
 
   protected submit(): void {
     const raw = this.form.getRawValue();
-    const net = numberOrNull(raw.price_without_tax);
-    const cost = numberOrNull(raw.cost);
-    const margin = numberOrNull(raw.margin);
     if (!raw.product_id) return this.error.set('Selecciona el producto');
-    if (net === null || net < 0) return this.error.set('El precio sin IVA es obligatorio y no puede ser negativo');
-    if ((cost !== null && cost < 0) || (margin !== null && margin < 0)) {
-      return this.error.set('El costo y el margen no pueden ser negativos');
-    }
+    const net = parseMoney(raw.price_without_tax);
+    if (!net.ok) return this.error.set(net.error === 'Escribe el monto' ? 'El precio sin IVA es obligatorio' : net.error);
+    const cost = optionalMoney(raw.cost);
+    if (!cost.ok) return this.error.set(cost.error);
+    const margin = optionalMoney(raw.margin);
+    if (!margin.ok) return this.error.set(margin.error);
 
     const payload: PricePayload = {
       product_id: Number(raw.product_id),
       price_list: raw.price_list,
       presentation_id: raw.presentation_id ? Number(raw.presentation_id) : null,
-      cost,
-      margin,
-      price_without_tax: net,
+      cost: cost.value,
+      margin: margin.value,
+      price_without_tax: net.value,
     };
     this.submitting.set(true);
     this.error.set(null);
@@ -129,9 +129,10 @@ export class PriceFormModal {
 
   /** Con costo y margen se calcula el precio sin IVA; se puede ajustar a mano después. */
   private applyMargin(): void {
-    const cost = numberOrNull(this.form.controls.cost.value);
-    const margin = numberOrNull(this.form.controls.margin.value);
-    if (cost === null || margin === null || cost < 0 || margin < 0) return;
-    this.form.controls.price_without_tax.setValue(Math.round(cost * (1 + margin / 100) * 100) / 100);
+    const cost = parseMoney(this.form.controls.cost.value);
+    const margin = parseMoney(this.form.controls.margin.value);
+    if (!cost.ok || !margin.ok) return;
+    const net = Math.round(Number(cost.value) * (1 + Number(margin.value) / 100) * 100) / 100;
+    this.form.controls.price_without_tax.setValue(net.toFixed(2));
   }
 }

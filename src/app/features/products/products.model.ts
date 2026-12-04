@@ -10,10 +10,11 @@ export interface Product {
   barcode: string | null;
   unit_id: number;
   presentation_id: number | null;
-  cost: number | string | null;
-  sale_price: number | string;
+  /** Decimal en string (`"50000.00"`); number queda por lecturas legacy. */
+  cost: string | number | null;
+  sale_price: string | number;
   tax_id: number | null;
-  price_with_tax: number | string;
+  price_with_tax: string | number;
   min_stock: number;
   is_active: boolean;
   created_at: string;
@@ -25,12 +26,13 @@ export interface ProductPayload {
   category_id: number;
   sku: string;
   unit_id: number;
-  sale_price: number;
+  /** Decimal en string (`"50000.00"`). */
+  sale_price: string;
   brand: string | null;
   description: string | null;
   barcode: string | null;
   presentation_id: number | null;
-  cost: number | null;
+  cost: string | null;
   tax_id: number | null;
   min_stock: number;
   is_active: boolean;
@@ -71,7 +73,7 @@ export interface PresentationRef {
 export interface TaxRef {
   id: number;
   name: string;
-  rate: number | string;
+  rate: string | number;
   is_exempt: boolean;
   is_default: boolean;
 }
@@ -83,7 +85,7 @@ export interface ProductCatalogs {
   taxes: TaxRef[];
 }
 
-export function formatMoney(value: number | string | null | undefined): string {
+export function formatMoney(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(Number(value));
 }

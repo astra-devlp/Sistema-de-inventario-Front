@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, forkJoin, shareReplay } from 'rxjs';
+import { Observable, forkJoin, shareReplay, tap } from 'rxjs';
 import { API_URL } from '@core/api/api-url';
 import {
   CategoryRef,
@@ -18,11 +18,24 @@ import {
 export class ProductsApi {
   private readonly http = inject(HttpClient);
   private catalogs$?: Observable<ProductCatalogs>;
+  private all$?: Observable<Product[]>;
+  private active$?: Observable<Product[]>;
 
   list(filters: ProductFilters): Observable<Product[]> {
     const query = filters.query.trim();
     if (!query && filters.categoryId === null && filters.isActive === null) {
-      return this.http.get<Product[]>(`${API_URL}/products`);
+      if (!this.all$) {
+        this.all$ = this.http.get<Product[]>(`${API_URL}/products`).pipe(shareReplay({ bufferSize: 1, refCount: false }));
+      }
+      return this.all$;
+    }
+    if (!query && filters.categoryId === null && filters.isActive === true) {
+      if (!this.active$) {
+        this.active$ = this.http
+          .get<Product[]>(`${API_URL}/products/search`, { params: new HttpParams().set('is_active', true) })
+          .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+      }
+      return this.active$;
     }
     let params = new HttpParams();
     if (query) params = params.set('query', query);
@@ -36,15 +49,15 @@ export class ProductsApi {
   }
 
   create(payload: ProductPayload): Observable<Product> {
-    return this.http.post<Product>(`${API_URL}/products`, payload);
+    return this.http.post<Product>(`${API_URL}/products`, payload).pipe(this.bustLists());
   }
 
   update(id: number, payload: Partial<ProductPayload>): Observable<Product> {
-    return this.http.patch<Product>(`${API_URL}/products/${id}`, payload);
+    return this.http.patch<Product>(`${API_URL}/products/${id}`, payload).pipe(this.bustLists());
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${API_URL}/products/${id}`);
+    return this.http.delete<void>(`${API_URL}/products/${id}`).pipe(this.bustLists());
   }
 
   /** Solo lectura: el CRUD de estos catálogos pertenece a otras pantallas. */
@@ -63,5 +76,20 @@ export class ProductsApi {
   /** Invalidar tras crear/editar categorías, unidades, etc. */
   invalidateCatalogs(): void {
     this.catalogs$ = undefined;
+  }
+
+  invalidateLists(): void {
+    this.all$ = undefined;
+    this.active$ = undefined;
+  }
+
+  /** Limpia catálogos y listados (p. ej. al cerrar sesión). */
+  invalidateCache(): void {
+    this.invalidateCatalogs();
+    this.invalidateLists();
+  }
+
+  private bustLists<T>(): (source: Observable<T>) => Observable<T> {
+    return tap(() => this.invalidateLists());
   }
 }

@@ -1,3 +1,4 @@
+import { COMPANY_ROLES } from '@core/auth/auth.model';
 import type { NavGroup } from '@core/navigation/nav.model';
 
 /** Menú del módulo de productos: el core solo lo consume, no lo conoce. */
@@ -12,5 +13,5 @@ export const PRODUCTS_NAV: NavGroup = {
     { label: 'Unidades y presentaciones', icon: 'layers', path: '/productos/unidades' },
     { label: 'Precios e IVA', icon: 'dollar', path: '/productos/precios' },
   ],
-  roles: ['Administrador', 'Supervisor', 'Usuario'],
+  roles: [...COMPANY_ROLES],
 };
