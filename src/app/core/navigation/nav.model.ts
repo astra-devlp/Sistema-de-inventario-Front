@@ -17,4 +17,6 @@ export interface NavGroup {
   path?: string;
   /** Si se define, el grupo solo aparece para esos roles. */
   roles?: UserRole[];
+  /** Título de bloque en el menú. Se muestra cuando cambia respecto al grupo anterior. */
+  section?: string;
 }

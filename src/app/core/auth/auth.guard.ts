@@ -1,5 +1,8 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { Observable, catchError, map, of } from 'rxjs';
+import { ShiftApi } from '@features/cash-shift/shift.api';
+import { isNoCurrentShift } from '@features/cash-shift/shift-rules';
 import { UserRole } from './auth.model';
 import { AuthService, PLAN_EXPIRED_PATH } from './auth.service';
 
@@ -24,7 +27,8 @@ export const planExpiredGuard: CanActivateFn = () => {
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   if (!auth.isLoggedIn()) return true;
-  return inject(Router).createUrlTree([auth.homePath()]);
+  // Deja que `homeRedirectGuard` elija Venta o Turno sin cargar el chunk de caja a ciegas.
+  return inject(Router).createUrlTree(['/']);
 };
 
 /**
@@ -41,8 +45,19 @@ export function roleGuard(...roles: UserRole[]): CanActivateFn {
   };
 }
 
-/** Entrada del panel según rol. */
-export const homeRedirectGuard: CanActivateFn = () => {
+/**
+ * Entrada del panel: plataforma → su pantalla; con turno abierto → caja; sin turno → Turno.
+ * Evita cargar el chunk pesado de `/venta` solo para descubrir un 404 de turno y redirigir.
+ */
+export const homeRedirectGuard: CanActivateFn = (): Observable<UrlTree> | UrlTree => {
   const auth = inject(AuthService);
-  return inject(Router).createUrlTree([auth.homePath()]);
+  const router = inject(Router);
+  if (auth.planExpired()) return router.createUrlTree([PLAN_EXPIRED_PATH]);
+  if (auth.isPlatformAdmin()) return router.createUrlTree(['/plataforma/empresas']);
+  return inject(ShiftApi)
+    .current()
+    .pipe(
+      map(() => router.createUrlTree(['/venta'])),
+      catchError((err: unknown) => of(router.createUrlTree([isNoCurrentShift(err) ? '/turno' : '/venta']))),
+    );
 };

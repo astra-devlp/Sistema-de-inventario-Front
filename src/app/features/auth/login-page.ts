@@ -45,7 +45,8 @@ export class LoginPage {
     this.auth.login(email.trim(), password).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigateByUrl(this.auth.homePath());
+        // `/` decide Venta vs Turno sin montar la caja si aún no hay turno.
+        void this.router.navigateByUrl('/');
       },
       error: (err: unknown) => {
         this.submitting.set(false);

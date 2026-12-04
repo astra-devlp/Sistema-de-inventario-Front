@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
-import { AuthUser } from '@core/auth/auth.model';
+import { AuthUser, COMPANY_ADMIN_ROLE } from '@core/auth/auth.model';
 import { httpErrorMessage } from '@core/auth/auth.service';
 import { Location } from '@features/locations/location.model';
 import { toggleLocation } from '@features/locations/location-rules';
@@ -25,6 +25,7 @@ export class UserLocationsModal {
   protected readonly loading = signal(false);
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly adminRole = COMPANY_ADMIN_ROLE;
 
   constructor() {
     effect(() => {

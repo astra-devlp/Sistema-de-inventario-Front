@@ -56,7 +56,7 @@ describe('guards', () => {
 
     it('plataforma no entra a las pantallas de empresa y vuelve a la suya', () => {
       auth.setUser(userWith('Administrador de plataforma'));
-      expect(run(roleGuard('Administrador', 'Supervisor', 'Usuario'))).toBe('/plataforma');
+      expect(run(roleGuard('Administrador', 'Supervisor', 'Usuario'))).toBe('/plataforma/empresas');
       expect(run(roleGuard('Administrador de plataforma'))).toBe(true);
     });
 
@@ -96,7 +96,8 @@ describe('guards', () => {
     it('el login solo es para quien no tiene sesión', () => {
       expect(run(guestGuard)).toBe(true);
       auth.setUser(userWith('Administrador de plataforma'));
-      expect(run(guestGuard)).toBe('/plataforma');
+      // La entrada real la decide `homeRedirectGuard` en `/`.
+      expect(run(guestGuard)).toBe('/');
     });
   });
 });

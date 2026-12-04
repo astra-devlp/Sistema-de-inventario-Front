@@ -1,4 +1,4 @@
-import { AuthUser } from '@core/auth/auth.model';
+import { AuthUser, COMPANY_ADMIN_ROLE, PLATFORM_ROLE } from '@core/auth/auth.model';
 
 /** Mismas reglas que `cash_register_rules.py` del back: el código es el prefijo del recibo (`C1-0001`). */
 export const CASH_CODE_MAX_LENGTH = 10;
@@ -26,7 +26,7 @@ export const NO_LOCATION_MESSAGE = 'Pide a tu administrador que te asigne una se
 
 /** El Administrador opera todas las sedes sin asignación; Supervisor y Cajero solo las asignadas. */
 export function needsLocationAssignment(user: Pick<AuthUser, 'role'> | null, locationIds: number[]): boolean {
-  if (!user || user.role === 'Administrador' || user.role === 'Administrador de plataforma') return false;
+  if (!user || user.role === COMPANY_ADMIN_ROLE || user.role === PLATFORM_ROLE) return false;
   return locationIds.length === 0;
 }
 

@@ -9,7 +9,6 @@ import {
   LucideChevronRight,
   LucideDollarSign,
   LucideDownload,
-  LucideDynamicIcon,
   LucideEye,
   LucideFunnel,
   LucideHouse,
@@ -28,70 +27,72 @@ import {
   LucideShield,
   LucideShoppingCart,
   LucideSquarePen,
-  LucideUser,
   LucideTag,
   LucideTrash2,
   LucideTriangleAlert,
   LucideTruck,
   LucideUpload,
+  LucideUser,
   LucideUsers,
   LucideWarehouse,
   LucideX,
+  type LucideIconData,
 } from '@lucide/angular';
 
 /**
- * Nombres internos de la app -> íconos de Lucide (https://lucide.dev, licencia ISC).
- * Para usar un ícono nuevo: impórtalo arriba y agrégalo aquí.
+ * Nombres internos → datos SVG de Lucide (sin montar sus componentes: así no dispara
+ * `inject(LUCIDE_CONFIG)` fuera de contexto, NG0203 en Angular 22).
  */
-const ICONS = {
-  box: LucideBox,
-  tag: LucideTag,
-  barcode: LucideBarcode,
-  layers: LucideLayers,
-  ruler: LucideRuler,
-  dollar: LucideDollarSign,
-  percent: LucidePercent,
-  plus: LucidePlus,
-  search: LucideSearch,
-  settings: LucideSettings,
-  shield: LucideShield,
-  user: LucideUser,
-  edit: LucideSquarePen,
-  trash: LucideTrash2,
-  eye: LucideEye,
-  x: LucideX,
-  download: LucideDownload,
-  upload: LucideUpload,
-  menu: LucideMenu,
-  alert: LucideTriangleAlert,
-  'chevron-left': LucideChevronLeft,
-  'chevron-right': LucideChevronRight,
-  'chevron-down': LucideChevronDown,
-  'panel-left': LucidePanelLeft,
-  printer: LucidePrinter,
-  home: LucideHouse,
-  cart: LucideShoppingCart,
-  truck: LucideTruck,
-  users: LucideUsers,
-  'id-card': LucideIdCard,
-  logout: LucideLogOut,
-  filter: LucideFunnel,
-  check: LucideCheck,
-  warehouse: LucideWarehouse,
-  package: LucidePackage,
-  arrows: LucideArrowLeftRight,
-} as const;
+const ICONS: Record<string, LucideIconData> = {
+  box: LucideBox.icon,
+  tag: LucideTag.icon,
+  barcode: LucideBarcode.icon,
+  layers: LucideLayers.icon,
+  ruler: LucideRuler.icon,
+  dollar: LucideDollarSign.icon,
+  percent: LucidePercent.icon,
+  plus: LucidePlus.icon,
+  search: LucideSearch.icon,
+  settings: LucideSettings.icon,
+  shield: LucideShield.icon,
+  user: LucideUser.icon,
+  edit: LucideSquarePen.icon,
+  trash: LucideTrash2.icon,
+  eye: LucideEye.icon,
+  x: LucideX.icon,
+  download: LucideDownload.icon,
+  upload: LucideUpload.icon,
+  menu: LucideMenu.icon,
+  alert: LucideTriangleAlert.icon,
+  'chevron-left': LucideChevronLeft.icon,
+  'chevron-right': LucideChevronRight.icon,
+  'chevron-down': LucideChevronDown.icon,
+  'panel-left': LucidePanelLeft.icon,
+  printer: LucidePrinter.icon,
+  home: LucideHouse.icon,
+  cart: LucideShoppingCart.icon,
+  truck: LucideTruck.icon,
+  users: LucideUsers.icon,
+  'id-card': LucideIdCard.icon,
+  logout: LucideLogOut.icon,
+  filter: LucideFunnel.icon,
+  check: LucideCheck.icon,
+  warehouse: LucideWarehouse.icon,
+  package: LucidePackage.icon,
+  arrows: LucideArrowLeftRight.icon,
+};
 
 export type IconName = keyof typeof ICONS;
 
+type IconNode = LucideIconData['node'][number];
+
 @Component({
   selector: 'app-icon',
-  imports: [LucideDynamicIcon],
   templateUrl: './icon.html',
 })
 export class Icon {
   readonly name = input.required<IconName>();
   readonly size = input(18);
 
-  protected readonly icon = computed(() => ICONS[this.name()]);
+  protected readonly nodes = computed<IconNode[]>(() => ICONS[this.name()]?.node ?? []);
 }

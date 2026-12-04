@@ -1,3 +1,4 @@
+import { COMPANY_ROLES } from '@core/auth/auth.model';
 import type { NavGroup } from '@core/navigation/nav.model';
 
 /** Todos los roles de empresa la ven; solo el Administrador escribe (la API decide). */
@@ -7,5 +8,5 @@ export const LOCATIONS_NAV: NavGroup = {
   icon: 'warehouse',
   path: '/sedes',
   items: [],
-  roles: ['Administrador', 'Supervisor', 'Usuario'],
+  roles: [...COMPANY_ROLES],
 };

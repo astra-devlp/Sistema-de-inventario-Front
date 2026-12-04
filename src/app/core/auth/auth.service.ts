@@ -5,7 +5,9 @@ import { API_URL } from '@core/api/api-url';
 import { SKIP_SESSION_REDIRECT } from '@core/api/http-context';
 import { Company } from '@core/company/company.model';
 import { CompanyService } from '@core/company/company.service';
-import { AuthUser, LoginResponse, PLATFORM_ROLE, UserRole, homePathForRole } from './auth.model';
+import { CashRegistersApi, LocationsApi } from '@features/locations/locations.api';
+import { ProductsApi } from '@features/products/products.api';
+import { AuthUser, COMPANY_ADMIN_ROLE, LoginResponse, PLATFORM_ROLE, UserRole, homePathForRole } from './auth.model';
 import { purgeLegacyStorage } from './session-cookies';
 
 export { httpErrorMessage } from '@core/api/api-error';
@@ -21,6 +23,9 @@ export const PLAN_EXPIRED_PATH = '/plan-vencido';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly companyApi = inject(CompanyService);
+  private readonly locationsApi = inject(LocationsApi);
+  private readonly registersApi = inject(CashRegistersApi);
+  private readonly productsApi = inject(ProductsApi);
   private readonly current = signal<AuthUser | null>(null);
   private readonly planExpiredFlag = signal(false);
   private readonly currentCompany = signal<Company | null>(null);
@@ -50,7 +55,11 @@ export class AuthService {
         }),
         // Sin sesión (401) o con la API caída: se arranca sin usuario; la cookie, si sirve, sigue en el navegador.
         catchError(() => of(null)),
-        tap((user) => this.current.set(user)),
+        tap((user) => {
+          this.current.set(user);
+          // Mientras llega `/companies/me`, ya calienta sedes/catálogos (no bloquea el arranque).
+          if (user && user.company_id !== null) this.warmBusinessCaches(user.id);
+        }),
         switchMap((user) => (user ? this.refreshPlan() : of(undefined))),
       );
 
@@ -73,7 +82,7 @@ export class AuthService {
 
   /** Administrador de la empresa: gestiona usuarios, sedes y los datos de la empresa. */
   isCompanyAdmin(): boolean {
-    return this.hasRole('Administrador');
+    return this.hasRole(COMPANY_ADMIN_ROLE);
   }
 
   canManageStaff(): boolean {
@@ -88,10 +97,24 @@ export class AuthService {
 
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${API_URL}/users/login`, { email, password }).pipe(
-      tap((response) => this.current.set(response.user)),
+      tap((response) => {
+        this.current.set(response.user);
+        if (response.user.company_id !== null) this.warmBusinessCaches(response.user.id);
+      }),
       // El login funciona con el plan vencido: se pregunta aparte para mandar a la pantalla de renovación.
       switchMap((response) => this.refreshPlan().pipe(map(() => response))),
     );
+  }
+
+  /** Dispara en paralelo las lecturas que casi toda pantalla pide; `shareReplay` en las APIs evita el doble viaje. */
+  private warmBusinessCaches(userId: number): void {
+    this.locationsApi.list().subscribe({ error: () => undefined });
+    this.registersApi.list().subscribe({ error: () => undefined });
+    this.locationsApi.userLocations(userId).subscribe({ error: () => undefined });
+    this.productsApi.catalogs().subscribe({ error: () => undefined });
+    // Stock pide el listado completo; venta/compras suelen pedir solo activos: calienta ambos.
+    this.productsApi.list({ query: '', categoryId: null, isActive: null }).subscribe({ error: () => undefined });
+    this.productsApi.list({ query: '', categoryId: null, isActive: true }).subscribe({ error: () => undefined });
   }
 
   /** Cambia la propia contraseña (`POST /users/me/password`). Una actual equivocada es 403: no cierra la sesión. */
@@ -155,6 +178,9 @@ export class AuthService {
     this.current.set(null);
     this.currentCompany.set(null);
     this.planExpiredFlag.set(false);
+    this.locationsApi.invalidateCache();
+    this.registersApi.invalidateCache();
+    this.productsApi.invalidateCache();
   }
 
   /** Actualiza el usuario en sesión (por ejemplo tras editar la cuenta). */

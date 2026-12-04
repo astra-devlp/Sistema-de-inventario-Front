@@ -1,1 +1,49 @@
-<svg class="icon" [lucideIcon]="icon()" [size]="size()"></svg>
+<svg
+  class="icon lucide"
+  [attr.width]="size()"
+  [attr.height]="size()"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+>
+  @for (child of nodes(); track $index) {
+    @switch (child[0]) {
+      @case ('path') {
+        <path [attr.d]="child[1]['d']" [attr.opacity]="child[1]['opacity']" [attr.fill]="child[1]['fill']" />
+      }
+      @case ('line') {
+        <line
+          [attr.x1]="child[1]['x1']"
+          [attr.x2]="child[1]['x2']"
+          [attr.y1]="child[1]['y1']"
+          [attr.y2]="child[1]['y2']"
+        />
+      }
+      @case ('circle') {
+        <circle [attr.cx]="child[1]['cx']" [attr.cy]="child[1]['cy']" [attr.r]="child[1]['r']" />
+      }
+      @case ('polyline') {
+        <polyline [attr.points]="child[1]['points']" />
+      }
+      @case ('polygon') {
+        <polygon [attr.points]="child[1]['points']" />
+      }
+      @case ('rect') {
+        <rect
+          [attr.x]="child[1]['x']"
+          [attr.y]="child[1]['y']"
+          [attr.width]="child[1]['width']"
+          [attr.height]="child[1]['height']"
+          [attr.rx]="child[1]['rx']"
+        />
+      }
+      @case ('ellipse') {
+        <ellipse [attr.cx]="child[1]['cx']" [attr.cy]="child[1]['cy']" [attr.rx]="child[1]['rx']" [attr.ry]="child[1]['ry']" />
+      }
+    }
+  }
+</svg>

@@ -155,6 +155,10 @@
   color: var(--sidebar-muted);
 }
 
+.sidebar__nav > .sidebar__section:first-child {
+  padding-top: var(--space-1);
+}
+
 .sidebar__link {
   display: flex;
   align-items: center;

@@ -37,8 +37,23 @@
       }
 
       <div class="flex flex-wrap gap-3">
+        @if (whatsappHref) {
+          <a
+            class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-semibold no-underline"
+            [href]="whatsappHref"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Contactar por WhatsApp
+          </a>
+        }
+        @if (mailHref) {
+          <a class="btn btn--outline inline-flex min-h-12 items-center justify-center no-underline" [href]="mailHref">
+            Escribir por correo
+          </a>
+        }
         <button
-          class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-semibold"
+          class="btn btn--outline"
           type="button"
           [disabled]="checking()"
           (click)="retry()"

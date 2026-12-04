@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { Company } from '@core/company/company.model';
 import { CompanyService } from '@core/company/company.service';
+import { environment } from '../../../environments/environment';
 
 /** Pantalla de renovación: con el plan vencido la API solo deja ver `/users/me` y `/companies/me`. */
 @Component({
@@ -17,6 +18,17 @@ export class PlanExpiredPage {
   protected readonly company = signal<Company | null>(null);
   protected readonly checking = signal(false);
   protected readonly message = signal<string | null>(null);
+
+  protected readonly whatsappHref = (() => {
+    const phone = environment.supportWhatsapp.replace(/\D/g, '');
+    if (!phone) return null;
+    const text = encodeURIComponent('Hola Astra, necesito renovar el plan del sistema de inventario.');
+    return `https://wa.me/${phone}?text=${text}`;
+  })();
+
+  protected readonly mailHref = environment.supportEmail
+    ? `mailto:${environment.supportEmail}?subject=${encodeURIComponent('Renovación de plan — inventario')}`
+    : null;
 
   constructor() {
     this.companyApi.me().subscribe({

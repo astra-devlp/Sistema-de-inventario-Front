@@ -1,19 +1,25 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
-import { forkJoin, of } from 'rxjs';
+import { STAFF_ROLES } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { Location } from '@features/locations/location.model';
 import { NO_LOCATION_MESSAGE } from '@features/locations/location-rules';
-import { LocationsApi } from '@features/locations/locations.api';
-import { ProductsApi } from '@features/products/products.api';
 import { Product, UnitRef } from '@features/products/products.model';
 import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { formatQuantity } from '../../quantity';
+import { STOCK_PAGE_SIZE, StockFacade } from '../../stock.facade';
 import { minimumFor } from '../../stock-rules';
-import { MOVEMENT_LABELS, MovementType, StockAlert, StockLevel, StockMovement, StockValuation } from '../../stock.model';
-import { StockApi } from '../../stock.api';
+import {
+  MOVEMENT_LABELS,
+  MovementType,
+  StockAlert,
+  StockLevel,
+  StockMinimum,
+  StockMovement,
+  StockValuation,
+} from '../../stock.model';
 import { InitialStockPanel } from './initial-stock-panel';
 import { MinimumModal } from './minimum-modal';
 import { MovementKind, MovementModal } from './movement-modal';
@@ -21,17 +27,14 @@ import { TransferPanel } from './transfer-panel';
 
 type Tab = 'saldos' | 'movimientos' | 'traslados' | 'inicial';
 
-const PAGE_SIZE = 100;
-
 @Component({
   selector: 'app-stock-page',
   imports: [DatePipe, PageHeader, Icon, MovementModal, InitialStockPanel, MinimumModal, TransferPanel],
+  providers: [StockFacade],
   templateUrl: './stock-page.html',
 })
 export class StockPage {
-  private readonly stockApi = inject(StockApi);
-  private readonly locationsApi = inject(LocationsApi);
-  private readonly productsApi = inject(ProductsApi);
+  private readonly facade = inject(StockFacade);
   protected readonly auth = inject(AuthService);
 
   protected readonly noLocationMessage = NO_LOCATION_MESSAGE;
@@ -66,8 +69,8 @@ export class StockPage {
   protected readonly modal = signal<{ kind: MovementKind; product: Product | null } | null>(null);
 
   protected readonly isAdmin = computed(() => this.auth.isCompanyAdmin());
-  /** Cualquier usuario de la empresa registra entradas; mermas, ajustes e inventario inicial, solo el Administrador. */
-  protected readonly canEnter = computed(() => this.auth.hasRole('Administrador', 'Supervisor', 'Usuario'));
+  /** Entradas: Administrador o Supervisor. Mermas, ajustes e inventario inicial: solo Administrador. */
+  protected readonly canEnter = computed(() => this.auth.hasRole(...STAFF_ROLES));
   /** El Administrador elige entre todas las sedes; los demás, entre las que tienen asignadas. */
   protected readonly options = computed(() =>
     this.isAdmin() ? this.locations() : this.locations().filter((l) => this.assigned().includes(l.id)),
@@ -103,28 +106,34 @@ export class StockPage {
   private readonly lowIds = computed(() => new Set(this.alerts().map((alert) => alert.product_id)));
 
   constructor() {
-    const user = this.auth.user();
-    forkJoin({
-      locations: this.locationsApi.list(),
-      mine: user ? this.locationsApi.userLocations(user.id) : of({ user_id: 0, location_ids: [] as number[] }),
-      products: this.productsApi.list({ query: '', categoryId: null, isActive: null }),
-      catalogs: this.productsApi.catalogs(),
-    }).subscribe({
-      next: ({ locations, mine, products, catalogs }) => {
-        this.locations.set(locations);
-        this.assigned.set(mine.location_ids);
-        this.products.set(products);
-        this.units.set(catalogs.units);
-        const options = this.options();
-        this.locationId.set((options.find((l) => l.is_default) ?? options[0])?.id ?? null);
+    this.facade.bootstrap().subscribe({
+      next: (data) => {
+        this.locations.set(data.locations);
+        this.assigned.set(data.assigned);
+        this.products.set(data.products);
+        this.units.set(data.units);
+        this.locationId.set(data.locationId);
+        this.applyLevels(data.levels, data.minimums, data.alerts, data.valuation);
         this.loading.set(false);
-        this.reload();
       },
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(httpErrorMessage(err, 'No se pudo cargar el stock'));
       },
     });
+  }
+
+  private applyLevels(
+    levels: StockLevel[],
+    minimums: StockMinimum[],
+    alerts: StockAlert[],
+    valuation: StockValuation | null,
+  ): void {
+    this.levels.set(new Map(levels.map((l) => [l.product_id, l.quantity])));
+    this.levelInfo.set(new Map(levels.map((l) => [l.product_id, l])));
+    this.minimums.set(new Map(minimums.map((m) => [m.product_id, m.min_quantity])));
+    this.alerts.set(alerts);
+    this.valuation.set(valuation);
   }
 
   protected productName(id: number): string {
@@ -185,6 +194,27 @@ export class StockPage {
     this.fetchMovements(this.movements().length);
   }
 
+  /** CSV del filtro actual (producto, tipo y sede). No cambia los saldos. */
+  protected exportMovements(): void {
+    const header = 'fecha,producto,tipo,cantidad,motivo';
+    const lines = this.movements().map((movement) => {
+      const cells = [
+        movement.created_at,
+        this.productName(movement.product_id),
+        this.movementLabels[movement.movement_type],
+        movement.quantity,
+        movement.reason || '',
+      ];
+      return cells.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',');
+    });
+    const blob = new Blob([`\ufeff${[header, ...lines].join('\n')}`], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'kardex.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   protected reload(): void {
     const locationId = this.locationId();
     this.error.set(null);
@@ -197,18 +227,9 @@ export class StockPage {
       this.fetchLevels(locationId);
       return;
     }
-    this.fetchLevels(locationId);
-    forkJoin({
-      minimums: this.stockApi.minimums(locationId),
-      alerts: this.stockApi.alerts(locationId),
-      valuation: this.stockApi.valuation(locationId),
-    }).subscribe({
-      next: ({ minimums, alerts, valuation }) => {
-        this.minimums.set(new Map(minimums.map((m) => [m.product_id, m.min_quantity])));
-        this.alerts.set(alerts);
-        this.valuation.set(valuation);
-      },
-      error: (err: unknown) => this.error.set(httpErrorMessage(err, 'No se pudieron cargar los mínimos y el valor')),
+    this.facade.levelsBundle(locationId).subscribe({
+      next: ({ levels, minimums, alerts, valuation }) => this.applyLevels(levels, minimums, alerts, valuation),
+      error: (err: unknown) => this.error.set(httpErrorMessage(err, 'No se pudieron cargar los saldos')),
     });
   }
 
@@ -233,7 +254,7 @@ export class StockPage {
   }
 
   private fetchLevels(locationId: number): void {
-    this.stockApi.levels(locationId).subscribe({
+    this.facade.levels(locationId).subscribe({
       next: (levels) => {
         this.levels.set(new Map(levels.map((l) => [l.product_id, l.quantity])));
         this.levelInfo.set(new Map(levels.map((l) => [l.product_id, l])));
@@ -243,18 +264,17 @@ export class StockPage {
   }
 
   private fetchMovements(offset: number): void {
-    this.stockApi
+    this.facade
       .movements({
         locationId: this.locationId(),
         productId: this.movementProduct(),
         movementType: this.movementType(),
-        limit: PAGE_SIZE,
         offset,
       })
       .subscribe({
         next: (page) => {
           this.movements.set(offset === 0 ? page : [...this.movements(), ...page]);
-          this.hasMore.set(page.length === PAGE_SIZE);
+          this.hasMore.set(page.length === STOCK_PAGE_SIZE);
         },
         error: (err: unknown) => this.error.set(httpErrorMessage(err, 'No se pudo cargar el historial')),
       });

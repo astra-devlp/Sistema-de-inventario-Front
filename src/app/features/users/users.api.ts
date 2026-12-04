@@ -2,17 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from '@core/api/api-url';
-import { AuthUser, UserRole } from '@core/auth/auth.model';
+import { AuthUser } from '@core/auth/auth.model';
+import type { UserPayload } from './users.model';
 
-/** `PATCH /users` es cerrado (422 con campos de más); `is_active` solo se envía al editar. */
-export interface UserPayload {
-  name: string;
-  email: string;
-  password?: string;
-  role: UserRole;
-  phone: string | null;
-  is_active?: boolean;
-}
+export type { UserPayload } from './users.model';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApi {

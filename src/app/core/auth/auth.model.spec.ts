@@ -1,5 +1,15 @@
 import { Company } from '@core/company/company.model';
-import { AuthUser, COMPANY_ROLES, PLATFORM_ROLE, homePathForRole, roleLabel, userContextLabel } from './auth.model';
+import {
+  AuthUser,
+  COMPANY_ADMIN_ROLE,
+  COMPANY_CASHIER_ROLE,
+  COMPANY_ROLES,
+  PLATFORM_ROLE,
+  STAFF_ROLES,
+  homePathForRole,
+  roleLabel,
+  userContextLabel,
+} from './auth.model';
 
 const user: AuthUser = {
   id: 1,
@@ -27,10 +37,13 @@ describe('roles', () => {
     expect(COMPANY_ROLES).toEqual(['Administrador', 'Supervisor', 'Usuario']);
     expect(COMPANY_ROLES).not.toContain(PLATFORM_ROLE);
     expect(COMPANY_ROLES as string[]).not.toContain('Cliente');
+    expect(STAFF_ROLES).toEqual(['Administrador', 'Supervisor']);
+    expect(COMPANY_ADMIN_ROLE).toBe('Administrador');
+    expect(COMPANY_CASHIER_ROLE).toBe('Usuario');
   });
 
   it('plataforma entra a su pantalla y los roles de empresa a Productos', () => {
-    expect(homePathForRole('Administrador de plataforma')).toBe('/plataforma');
+    expect(homePathForRole('Administrador de plataforma')).toBe('/plataforma/empresas');
     for (const role of COMPANY_ROLES) expect(homePathForRole(role)).toBe('/venta');
     expect(homePathForRole(null)).toBe('/venta');
   });

@@ -21,13 +21,14 @@
 @if (success()) {
   <p class="acc-toast" style="margin-bottom: 16px" role="status">{{ success() }}</p>
 }
-@if (withoutLocation()) {
+@if (loading()) {
+  <p class="hint" role="status">Cargando stock…</p>
+} @else if (withoutLocation()) {
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
-} @else if (location() && !location()!.is_active) {
-  <p class="hint" style="margin-bottom: 16px">Esta sede está inactiva: se consulta, pero no recibe movimientos.</p>
-}
-
-@if (location()) {
+} @else if (location(); as sede) {
+  @if (!sede.is_active) {
+    <p class="hint" style="margin-bottom: 16px">Esta sede está inactiva: se consulta, pero no recibe movimientos.</p>
+  }
   <div class="toolbar" style="margin-bottom: 12px; gap: 8px">
     <button type="button" class="btn" [class.btn--primary]="tab() === 'saldos'" [class.btn--outline]="tab() !== 'saldos'" (click)="setTab('saldos')">
       Saldos
@@ -151,6 +152,9 @@
             <option [value]="type" [selected]="type === movementType()">{{ movementLabels[type] }}</option>
           }
         </select>
+        <button type="button" class="btn btn--outline" [disabled]="movements().length === 0" (click)="exportMovements()">
+          Exportar
+        </button>
       </div>
       <div class="table-wrap">
         <table class="table">

@@ -9,6 +9,18 @@ export const PLATFORM_ROLE: UserRole = 'Administrador de plataforma';
 /** Roles de una empresa (los que se pueden crear y asignar desde Usuarios). */
 export const COMPANY_ROLES: UserRole[] = ['Administrador', 'Supervisor', 'Usuario'];
 
+/** Administrador y Supervisor: dashboard, compras, informe diario. */
+export const STAFF_ROLES: UserRole[] = ['Administrador', 'Supervisor'];
+
+/** Solo el Administrador de la empresa. */
+export const COMPANY_ADMIN_ROLE: UserRole = 'Administrador';
+
+/** Cajero: en la API el valor de `role` es `Usuario`; «Cajero» es solo etiqueta de UI. */
+export const COMPANY_CASHIER_ROLE: UserRole = 'Usuario';
+
+/** Supervisor y Cajero (Usuario): operan sin ser admin de empresa. */
+export const COMPANY_OPERATOR_ROLES: UserRole[] = ['Supervisor', 'Usuario'];
+
 export interface AuthUser {
   id: number;
   name: string;
@@ -32,7 +44,7 @@ export function roleLabel(role: UserRole): string {
  * el administrador de plataforma, a su pantalla (la API de negocio le responde 403).
  */
 export function homePathForRole(role: UserRole | null | undefined): string {
-  return role === PLATFORM_ROLE ? '/plataforma' : '/venta';
+  return role === PLATFORM_ROLE ? '/plataforma/empresas' : '/venta';
 }
 
 /** Texto bajo el nombre en UI (topbar, Mi cuenta): «Empresa · Rol». */

@@ -6,7 +6,7 @@ import {
   planExpiredGuard,
   roleGuard,
 } from './core/auth/auth.guard';
-import { COMPANY_ROLES, PLATFORM_ROLE } from './core/auth/auth.model';
+import { COMPANY_ADMIN_ROLE, COMPANY_ROLES, PLATFORM_ROLE, STAFF_ROLES } from './core/auth/auth.model';
 import { MainLayout } from './core/layout/main-layout/main-layout';
 
 export const routes: Routes = [
@@ -34,7 +34,7 @@ export const routes: Routes = [
       {
         path: 'plataforma',
         canActivate: [roleGuard(PLATFORM_ROLE)],
-        loadComponent: () => import('./features/platform/platform-page').then((m) => m.PlatformPage),
+        loadChildren: () => import('./features/platform/platform.routes').then((m) => m.PLATFORM_ROUTES),
       },
       {
         path: 'productos',
@@ -52,13 +52,23 @@ export const routes: Routes = [
         loadChildren: () => import('./features/sales/sales.routes').then((m) => m.SALES_ROUTES),
       },
       {
+        path: 'dashboard',
+        canActivate: [roleGuard(...STAFF_ROLES)],
+        loadComponent: () => import('./features/dashboard/dashboard-page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'compras',
+        canActivate: [roleGuard(...STAFF_ROLES)],
+        loadComponent: () => import('./features/purchases/purchases-page').then((m) => m.PurchasesPage),
+      },
+      {
         path: 'turno',
         canActivate: [roleGuard(...COMPANY_ROLES)],
         loadChildren: () => import('./features/cash-shift/shift.routes').then((m) => m.SHIFT_ROUTES),
       },
       {
         path: 'informes',
-        canActivate: [roleGuard('Administrador', 'Supervisor')],
+        canActivate: [roleGuard(...STAFF_ROLES)],
         loadChildren: () => import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
       },
       {
@@ -73,7 +83,7 @@ export const routes: Routes = [
       },
       {
         path: 'usuarios',
-        canActivate: [roleGuard('Administrador')],
+        canActivate: [roleGuard(COMPANY_ADMIN_ROLE)],
         loadChildren: () => import('./features/users/users.routes').then((m) => m.USERS_ROUTES),
       },
       {

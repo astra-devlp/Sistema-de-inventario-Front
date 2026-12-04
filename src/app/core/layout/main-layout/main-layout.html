@@ -34,6 +34,9 @@
       </div>
 
       <div class="app-header__right">
+        @if (user()?.role !== platformRole) {
+          <app-assistant-panel />
+        }
         <button
           type="button"
           class="btn btn--icon topbar__theme"
@@ -99,6 +102,9 @@
   <aside class="sidebar" [class.is-open]="drawerOpen()">
     <nav class="sidebar__nav">
       @for (group of groups(); track group.id) {
+        @if (sectionHeading(group); as heading) {
+          <span class="sidebar__section">{{ heading }}</span>
+        }
         @if (group.path) {
           <a
             class="sidebar__link sidebar__link--root"
@@ -147,12 +153,14 @@
         }
       }
 
-      <span class="sidebar__section">Próximamente</span>
-      @for (item of upcoming; track item.label) {
-        <span class="sidebar__link sidebar__link--disabled" [title]="item.label">
-          <app-icon [name]="item.icon" />
-          <span class="sidebar__label">{{ item.label }}</span>
-        </span>
+      @if (upcoming.length) {
+        <span class="sidebar__section">Próximamente</span>
+        @for (item of upcoming; track item.label) {
+          <span class="sidebar__link sidebar__link--disabled" [title]="item.label">
+            <app-icon [name]="item.icon" />
+            <span class="sidebar__label">{{ item.label }}</span>
+          </span>
+        }
       }
     </nav>
   </aside>

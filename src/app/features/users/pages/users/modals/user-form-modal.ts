@@ -1,9 +1,10 @@
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AuthUser, COMPANY_ROLES, UserRole, roleLabel } from '@core/auth/auth.model';
+import { AuthUser, COMPANY_CASHIER_ROLE, COMPANY_ROLES, UserRole, roleLabel } from '@core/auth/auth.model';
 import { httpErrorMessage } from '@core/auth/auth.service';
 import { Modal } from '@shared/ui/modal/modal';
-import { UserPayload, UsersApi } from '../../../users.api';
+import { UsersApi } from '../../../users.api';
+import type { UserPayload } from '../../../users.model';
 
 @Component({
   selector: 'app-user-form-modal',
@@ -29,7 +30,7 @@ export class UserFormModal {
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
     password: new FormControl('', { nonNullable: true }),
-    role: new FormControl<UserRole>('Usuario', { nonNullable: true }),
+    role: new FormControl<UserRole>(COMPANY_CASHIER_ROLE, { nonNullable: true }),
     phone: new FormControl('', {
       nonNullable: true,
       validators: [Validators.pattern(/^\s*(?:(?:[\s.\-()]*\d){9,10}[\s.\-()]*)?$/)],
@@ -50,7 +51,7 @@ export class UserFormModal {
         name: user?.name ?? '',
         email: user?.email ?? '',
         password: '',
-        role: user?.role ?? 'Usuario',
+        role: user?.role ?? COMPANY_CASHIER_ROLE,
         phone: user?.phone ?? '',
         is_active: user?.is_active ?? true,
       });

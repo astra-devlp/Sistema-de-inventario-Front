@@ -1,7 +1,14 @@
 import { CUSTOMERS_NAV } from '@features/customers/customers.nav';
+import { DASHBOARD_NAV } from '@features/dashboard/dashboard.nav';
 import { LOCATIONS_NAV } from '@features/locations/locations.nav';
-import { PLATFORM_NAV } from '@features/platform/platform.nav';
+import {
+  PLATFORM_COMPANIES_NAV,
+  PLATFORM_LEDGER_NAV,
+  PLATFORM_TAXES_NAV,
+  PLATFORM_UNITS_NAV,
+} from '@features/platform/platform.nav';
 import { PRODUCTS_NAV } from '@features/products/products.nav';
+import { PURCHASES_NAV } from '@features/purchases/purchases.nav';
 import { REPORTS_NAV } from '@features/reports/reports.nav';
 import { SALES_NAV } from '@features/sales/sales.nav';
 import { SHIFT_NAV } from '@features/cash-shift/shift.nav';
@@ -11,12 +18,25 @@ import type { UserRole } from '@core/auth/auth.model';
 import type { NavGroup } from './nav.model';
 
 /** Para sumar un módulo nuevo basta con agregar su grupo aquí y su ruta en app.routes.ts. */
-export const NAV_GROUPS: NavGroup[] = [PLATFORM_NAV, SALES_NAV, PRODUCTS_NAV, STOCK_NAV, SHIFT_NAV, REPORTS_NAV, CUSTOMERS_NAV, LOCATIONS_NAV, USERS_NAV];
+export const NAV_GROUPS: NavGroup[] = [
+  PLATFORM_COMPANIES_NAV,
+  PLATFORM_LEDGER_NAV,
+  PLATFORM_UNITS_NAV,
+  PLATFORM_TAXES_NAV,
+  { ...DASHBOARD_NAV, section: 'Operación' },
+  { ...SALES_NAV, section: 'Operación' },
+  { ...SHIFT_NAV, section: 'Operación' },
+  { ...PRODUCTS_NAV, section: 'Inventario' },
+  { ...STOCK_NAV, section: 'Inventario' },
+  { ...PURCHASES_NAV, section: 'Inventario' },
+  { ...CUSTOMERS_NAV, section: 'Empresa' },
+  { ...REPORTS_NAV, section: 'Empresa' },
+  { ...LOCATIONS_NAV, section: 'Empresa' },
+  { ...USERS_NAV, section: 'Empresa' },
+];
 
 /** Módulos futuros: se muestran deshabilitados como referencia. */
-export const UPCOMING_NAV: Pick<NavGroup, 'label' | 'icon'>[] = [
-  { label: 'Compras', icon: 'truck' },
-];
+export const UPCOMING_NAV: Pick<NavGroup, 'label' | 'icon'>[] = [];
 
 /** Grupos del menú que ve un rol. Un grupo sin `roles` lo ven todos. */
 export function navGroupsForRole(groups: NavGroup[], role: UserRole | null | undefined): NavGroup[] {

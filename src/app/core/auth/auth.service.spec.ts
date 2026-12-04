@@ -43,6 +43,19 @@ function loginResponse(u: AuthUser): LoginResponse {
   return { access_token: 'jwt-de-prueba', token_type: 'bearer', user: u };
 }
 
+/** Tras login/restore de usuario de empresa se disparan lecturas en paralelo para calentar caché. */
+function flushWarmCaches(backend: HttpTestingController, userId: number): void {
+  backend.expectOne('/api/locations').flush([]);
+  backend.expectOne('/api/cash-registers').flush([]);
+  backend.expectOne(`/api/users/${userId}/locations`).flush({ user_id: userId, location_ids: [] });
+  backend.expectOne('/api/categories').flush([]);
+  backend.expectOne('/api/units').flush([]);
+  backend.expectOne('/api/presentations').flush([]);
+  backend.expectOne('/api/taxes').flush([]);
+  backend.expectOne('/api/products').flush([]);
+  backend.expectOne((req) => req.url === '/api/products/search' && req.params.get('is_active') === 'true').flush([]);
+}
+
 describe('AuthService', () => {
   let auth: AuthService;
   let backend: HttpTestingController;
@@ -67,6 +80,7 @@ describe('AuthService', () => {
       let done = false;
       auth.login('cajero@demo.co', 'Demo-12345-abc').subscribe(() => (done = true));
       backend.expectOne('/api/users/login').flush(loginResponse(user));
+      flushWarmCaches(backend, user.id);
       expect(sessionStorage.length + localStorage.length).toBe(0); // la sesión va en la cookie HttpOnly
       expect(auth.user()?.email).toBe('cajero@demo.co');
       backend.expectOne('/api/companies/me').flush(company(false));
@@ -77,6 +91,7 @@ describe('AuthService', () => {
     it('con el plan vencido el login funciona y el inicio pasa a ser la pantalla de renovación', () => {
       auth.login('cajero@demo.co', 'Demo-12345-abc').subscribe();
       backend.expectOne('/api/users/login').flush(loginResponse(user));
+      flushWarmCaches(backend, user.id);
       backend.expectOne('/api/companies/me').flush(company(true));
       expect(auth.isLoggedIn()).toBe(true);
       expect(auth.planExpired()).toBe(true);
@@ -104,6 +119,7 @@ describe('AuthService', () => {
       let done = false;
       auth.login('cajero@demo.co', 'Demo-12345-abc').subscribe(() => (done = true));
       backend.expectOne('/api/users/login').flush(loginResponse(user));
+      flushWarmCaches(backend, user.id);
       backend.expectOne('/api/companies/me').flush({}, { status: 500, statusText: 'Error' });
       expect(done).toBe(true);
       expect(auth.isLoggedIn()).toBe(true);
@@ -116,6 +132,7 @@ describe('AuthService', () => {
       const me = backend.expectOne('/api/users/me');
       expect(me.request.withCredentials).toBe(true);
       me.flush(user);
+      flushWarmCaches(backend, user.id);
       backend.expectOne('/api/companies/me').flush(company(true));
       await restored;
       expect(auth.isLoggedIn()).toBe(true);
