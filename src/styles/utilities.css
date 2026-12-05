@@ -65,3 +65,49 @@
 html.light .brand-invert-light {
   filter: invert(1);
 }
+
+/* Espaciado en la escala de 4px. Este archivo se importa al final para ganar a las clases de componente. */
+.m-0 { margin: 0; }
+.m-4 { margin: var(--space-4); }
+.mx-4 { margin-inline: var(--space-4); }
+.my-2 { margin-block: var(--space-2); }
+.my-3 { margin-block: var(--space-3); }
+.mt-2 { margin-top: var(--space-2); }
+.mt-3 { margin-top: var(--space-3); }
+.mb-2 { margin-bottom: var(--space-2); }
+.mb-3 { margin-bottom: var(--space-3); }
+.mb-6 { margin-bottom: var(--space-5); }
+.ml-3 { margin-left: var(--space-3); }
+.p-3 { padding: var(--space-3); }
+.p-4 { padding: var(--space-4); }
+.px-4 { padding-inline: var(--space-4); }
+.pb-4 { padding-bottom: var(--space-4); }
+.gap-6 { gap: var(--space-5); }
+.block { display: block; }
+.flex-wrap { flex-wrap: wrap; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+
+/* Celda con el mensaje de error de una fila: ancha y con salto de línea. */
+.cell-error {
+  min-width: 260px;
+  white-space: normal;
+}
+
+/* Asistente: panel flotante bajo la barra superior y su historial con scroll. */
+.assistant-popover {
+  position: absolute;
+  top: calc(var(--topbar-height));
+  right: var(--space-4);
+  z-index: 30;
+  width: min(360px, calc(100vw - 32px));
+  padding: var(--space-4);
+}
+
+.assistant-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 240px;
+  overflow: auto;
+}

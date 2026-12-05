@@ -222,7 +222,7 @@
 }
 
 .receipt__detail {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .receipt__num {
@@ -252,7 +252,7 @@
 
 .receipt__cufe {
   font-family: monospace;
-  font-size: 10px;
+  font-size: 12px;
   word-break: break-all;
 }
 

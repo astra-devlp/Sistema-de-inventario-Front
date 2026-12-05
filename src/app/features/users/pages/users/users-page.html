@@ -26,10 +26,10 @@
   </div>
 
   @if (error()) {
-    <p class="auth-error" style="margin: 16px">
+    <p class="auth-error m-4">
       {{ error() }}
       @if (offer()) {
-        <button type="button" class="btn btn--outline" style="margin-left: 12px" (click)="deactivate()">
+        <button type="button" class="btn btn--outline ml-3" (click)="deactivate()">
           Desactivar
         </button>
       }

@@ -4,7 +4,7 @@
       <p>{{ message() }}</p>
       <p class="hint">Esta acción no se puede deshacer.</p>
 
-      <label class="check" style="margin-top: 12px; text-align: left">
+      <label class="check mt-3 text-left">
         <input
           type="checkbox"
           [checked]="acknowledged()"
@@ -14,7 +14,7 @@
       </label>
 
       @if (acknowledged()) {
-        <div class="secure-delete__timer" style="margin-top: 12px">
+        <div class="secure-delete__timer mt-3">
           <span class="secure-delete__timer-label">
             {{ waitDone ? 'Listo para continuar' : 'Espera para habilitar' }}
           </span>
