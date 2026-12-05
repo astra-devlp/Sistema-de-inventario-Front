@@ -37,6 +37,27 @@
   font-weight: 500;
 }
 
+.dash-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.dash-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.dash-legend__mark {
+  width: 16px;
+  border-top: 2px solid var(--text-muted);
+}
+
 .dash-empty {
   margin: auto;
   color: var(--text-muted);
@@ -79,6 +100,7 @@
 }
 
 .dash-chart__track {
+  position: relative;
   display: flex;
   align-items: flex-end;
   border-bottom: 1px solid var(--border);
@@ -95,6 +117,14 @@
 
 .dash-chart__col.is-today .dash-chart__bar {
   background: var(--primary);
+}
+
+.dash-chart__prev {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--text-muted);
+  pointer-events: none;
 }
 
 .dash-chart__label {
