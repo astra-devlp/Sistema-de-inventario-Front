@@ -138,7 +138,7 @@
                         @if (discountErrors().get(lineKey(line)); as e) {
                           <small class="field-error" role="alert">{{ e }}</small>
                         }
-                        <input class="input" type="text" maxlength="40" placeholder="IMEI (opcional)"
+                        <input class="input sale__imei" type="text" maxlength="40" placeholder="IMEI (opcional)"
                           [attr.aria-label]="'IMEI de ' + line.product.name" [value]="line.imei || ''"
                           (change)="changeImei(line, $event)" />
                       </td>
