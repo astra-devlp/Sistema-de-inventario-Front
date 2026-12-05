@@ -89,7 +89,11 @@
       </table>
     </div>
   } @else if (!error()) {
-    <p class="text-muted">Cargando…</p>
+    <div class="skeleton-block" role="status" aria-label="Cargando la cuenta">
+      <span class="skeleton skeleton--value"></span>
+      <span class="skeleton skeleton--line"></span>
+      <span class="skeleton skeleton--line"></span>
+    </div>
   }
   <div modal-footer>
     <button type="button" class="btn btn--outline" (click)="closed.emit()">Cerrar</button>

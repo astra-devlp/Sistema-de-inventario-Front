@@ -8,17 +8,17 @@
   <section class="dash-stats" aria-busy="true" aria-label="Cargando ventas">
     @for (label of ['Hoy', 'Semana', 'Año']; track label) {
       <div class="card stat">
-        <div class="dash-skeleton-block">
+        <div class="skeleton-block">
           <p class="stat__label">{{ label }}</p>
-          <span class="dash-skeleton dash-skeleton--value"></span>
-          <span class="dash-skeleton dash-skeleton--line"></span>
+          <span class="skeleton skeleton--value"></span>
+          <span class="skeleton skeleton--line"></span>
         </div>
       </div>
     }
   </section>
   <section class="dash-main" aria-hidden="true">
-    <article class="card dash-panel"><span class="dash-skeleton dash-skeleton--chart"></span></article>
-    <article class="card dash-panel"><span class="dash-skeleton dash-skeleton--chart"></span></article>
+    <article class="card dash-panel"><span class="skeleton skeleton--chart"></span></article>
+    <article class="card dash-panel"><span class="skeleton skeleton--chart"></span></article>
   </section>
 } @else if (data(); as data) {
   <section class="dash-stats">
