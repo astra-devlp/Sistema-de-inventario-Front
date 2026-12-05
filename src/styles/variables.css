@@ -1,3 +1,13 @@
+/* Barras de desplazamiento y controles nativos siguen el tema. */
+:root,
+html.dark {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
 /* Tema claro: neutros fríos de baja saturación y un solo acento (el azul de la marca). */
 html.light {
   --primary: #2457d6;
@@ -10,6 +20,7 @@ html.light {
   --warning: #b45309;
   --warning-soft: #fbf0dc;
   --danger: #b91c1c;
+  --danger-solid: #b91c1c;
   --danger-soft: #fbe7e7;
   --info: #0369a1;
   --info-soft: #e4f1f8;
@@ -49,6 +60,8 @@ html.dark {
   --warning: #e5b04a;
   --warning-soft: rgb(229 176 74 / 0.14);
   --danger: #e5484d;
+  /* Relleno de botón con texto blanco: 5 a 1 de contraste. */
+  --danger-solid: #c93a3f;
   --danger-soft: rgb(229 72 77 / 0.14);
   --info: #6db3e8;
   --info-soft: rgb(109 179 232 / 0.14);

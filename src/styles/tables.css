@@ -5,6 +5,8 @@
   overflow-x: auto;
   overflow-y: visible;
   overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   -webkit-overflow-scrolling: touch;
   /* Sin gutter fijo: la barra horizontal solo aparece si la tabla no cabe. */
   background:
@@ -104,4 +106,29 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+/* Acciones de fila: una sola altura (36), centradas y con 8 de aire entre botones. */
+.table .col-actions .btn {
+  min-height: 36px;
+  vertical-align: middle;
+}
+
+.table .col-actions .btn:not(.btn--icon) {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.table .col-actions .btn--icon {
+  width: 36px;
+  height: 36px;
+}
+
+.table .col-actions .btn + .btn {
+  margin-left: var(--space-2);
+}
+
+/* El borrar queda aparte de editar para que no se pulse sin querer. */
+.table .col-actions .btn + .btn--danger-hover {
+  margin-left: var(--space-4);
 }
