@@ -69,7 +69,7 @@
         <input class="input" type="text" autocomplete="off" placeholder="Buscar por nombre o documento" aria-label="Buscar cliente"
           [ngModel]="customerQuery()" (ngModelChange)="customerQuery.set($event)" (keydown.enter)="searchCustomers()" />
         <button type="button" class="btn btn--outline" (click)="searchCustomers()">Buscar</button>
-        <button type="button" class="btn btn--ghost" (click)="showNewCustomer.set(!showNewCustomer())">Nuevo</button>
+        <button type="button" class="btn btn--outline" (click)="showNewCustomer.set(!showNewCustomer())">Nuevo</button>
       </div>
       @if (customerResults().length) {
         <ul class="charge__results">

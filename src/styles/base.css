@@ -79,3 +79,8 @@ button {
   color: var(--danger);
   font-size: 13px;
 }
+
+/* Un aviso de error con algo debajo deja aire antes de lo siguiente. */
+.auth-error:not(:last-child) {
+  margin-bottom: var(--space-4);
+}

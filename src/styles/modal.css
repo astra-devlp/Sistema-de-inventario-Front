@@ -64,6 +64,11 @@
   min-height: 0;
 }
 
+/* Un texto de ayuda al inicio del modal se separa del formulario que sigue. */
+.modal__body > .hint:not(:last-child) {
+  margin-bottom: var(--space-4);
+}
+
 .modal__footer {
   display: flex;
   justify-content: flex-end;
