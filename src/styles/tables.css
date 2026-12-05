@@ -108,9 +108,27 @@
   gap: var(--space-1);
 }
 
-/* Botones con texto dentro de la columna de acciones: compactos, para que la columna no tape a las demás. */
+/* Acciones de fila: una sola altura (36), centradas y con 8 de aire entre botones. */
+.table .col-actions .btn {
+  min-height: 36px;
+  vertical-align: middle;
+}
+
 .table .col-actions .btn:not(.btn--icon) {
-  min-height: 34px;
   padding: 6px 12px;
   font-size: 13px;
+}
+
+.table .col-actions .btn--icon {
+  width: 36px;
+  height: 36px;
+}
+
+.table .col-actions .btn + .btn {
+  margin-left: var(--space-2);
+}
+
+/* El borrar queda aparte de editar para que no se pulse sin querer. */
+.table .col-actions .btn + .btn--danger-hover {
+  margin-left: var(--space-4);
 }
