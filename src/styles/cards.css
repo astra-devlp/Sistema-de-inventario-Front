@@ -4,16 +4,6 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
-  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition:
-    background-color var(--transition),
-    border-color var(--transition),
-    box-shadow var(--transition),
-    transform var(--transition);
-}
-
-.card:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 
 .card__header {
@@ -29,8 +19,7 @@
 .card__title {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
 }
 .card__body {
   padding: var(--space-5);
@@ -41,30 +30,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-4);
-  padding: 20px 22px;
-  position: relative;
-}
-
-.stat::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 16px;
-  bottom: 16px;
-  width: 3px;
-  border-radius: 999px;
-  background: var(--accent);
-  opacity: 0.85;
-}
-
-.stat:nth-child(2)::before {
-  background: var(--success);
-}
-.stat:nth-child(3)::before {
-  background: var(--info);
-}
-.stat:nth-child(4)::before {
-  background: var(--warning);
+  padding: 20px;
 }
 
 .stat__icon {
@@ -93,16 +59,15 @@
 
 .stat__label {
   color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  margin-bottom: 4px;
+  font-size: 13px;
+  margin-bottom: 8px;
 }
 .stat__value {
   font-family: var(--font-display);
   font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1.1;
   color: var(--text);
 }
@@ -124,8 +89,6 @@
 .detail-list dt {
   font-size: 12px;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .detail-list dd {
   margin: 2px 0 0;
@@ -159,7 +122,6 @@
 
 .barcode-preview__code {
   font-family: var(--font-mono);
-  letter-spacing: 0.2em;
 }
 
 @keyframes rise {
@@ -171,19 +133,6 @@
     opacity: 1;
     transform: none;
   }
-}
-
-.grid--4 > .card:nth-child(1) {
-  animation-delay: 0.02s;
-}
-.grid--4 > .card:nth-child(2) {
-  animation-delay: 0.06s;
-}
-.grid--4 > .card:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.grid--4 > .card:nth-child(4) {
-  animation-delay: 0.14s;
 }
 
 /* Paneles tipo modal (Cuenta, Configuración) */
@@ -307,11 +256,9 @@
 
 .business-profile dt {
   margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .business-profile dd {
@@ -452,16 +399,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    animation: none;
-  }
-}
-
 /* Primeros pasos de una empresa nueva (features/onboarding). */
 .onboarding {
   padding: var(--space-4);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
