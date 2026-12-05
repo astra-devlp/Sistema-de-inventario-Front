@@ -1,4 +1,4 @@
-/* Tema claro — inventario premium (Landing light) */
+/* Tema claro: neutros fríos de baja saturación y un solo acento (el azul de la marca). */
 html.light {
   --primary: #2457d6;
   --primary-hover: #1c47bd;
@@ -6,90 +6,85 @@ html.light {
   --accent: #1d4ed8;
 
   --success: #047857;
-  --success-soft: #d1fae5;
+  --success-soft: #e3f4ec;
   --warning: #b45309;
-  --warning-soft: #fef3c7;
+  --warning-soft: #fbf0dc;
   --danger: #b91c1c;
-  --danger-soft: #fee2e2;
+  --danger-soft: #fbe7e7;
   --info: #0369a1;
-  --info-soft: #e0f2fe;
+  --info-soft: #e4f1f8;
 
-  --bg: #e8ecf5;
-  --bg-glow: radial-gradient(1200px 500px at 12% -10%, rgb(36 87 214 / 0.1), transparent 55%),
-    radial-gradient(900px 420px at 90% 0%, rgb(124 58 237 / 0.05), transparent 50%);
+  --bg: #f5f7fa;
   --surface: #ffffff;
-  --surface-alt: #f3f5fa;
-  --border: #cfd6e4;
-  --text: #0b0e1c;
-  --text-muted: #4a5163;
-  --text-faint: #6b7386;
-  --hairline: rgb(11 14 28 / 0.1);
+  --surface-alt: #eceff4;
+  --border: #dde1e9;
+  --text: #111827;
+  --text-muted: #4b5565;
+  --text-faint: #6b7487;
+  --hairline: rgb(17 24 39 / 0.08);
 
-  /* Sidebar: azul noche, no negro puro (menos choque con el header) */
-  --sidebar-bg: #12151f;
-  --sidebar-elevated: #1a1e2b;
-  --sidebar-text: #b4bbc8;
-  --sidebar-muted: #8b93a8;
+  --sidebar-bg: #0f1117;
+  --sidebar-elevated: #171a22;
+  --sidebar-text: #aab1c2;
+  --sidebar-muted: #8a91a3;
   --sidebar-active: #ffffff;
-  --sidebar-active-bg: rgb(36 87 214 / 0.22);
-  --sidebar-accent: #7bd0ff;
-  --sidebar-border: rgb(255 255 255 / 0.07);
+  --sidebar-active-bg: rgb(255 255 255 / 0.07);
+  --sidebar-accent: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.08);
 
-  --topbar-bg: rgb(255 255 255 / 0.78);
-  --modal-scrim: rgb(11 14 28 / 0.4);
+  --topbar-bg: rgb(255 255 255 / 0.9);
+  --modal-scrim: rgb(17 24 39 / 0.4);
 }
 
-/* Tema oscuro — Landing dark */
+/* Tema oscuro (el predeterminado). */
 :root,
 html.dark {
   --primary: #3b6ef0;
   --primary-hover: #5b86f5;
-  --primary-soft: rgb(123 208 255 / 0.14);
-  --accent: #7bd0ff;
+  --primary-soft: rgb(124 156 255 / 0.12);
+  --accent: #8aa9ff;
 
-  --success: #34d399;
-  --success-soft: rgb(52 211 153 / 0.16);
-  --warning: #fbbf24;
-  --warning-soft: rgb(251 191 36 / 0.16);
-  --danger: #f87171;
-  --danger-soft: rgb(248 113 113 / 0.16);
-  --info: #38bdf8;
-  --info-soft: rgb(56 189 248 / 0.16);
+  --success: #4cc38a;
+  --success-soft: rgb(76 195 138 / 0.14);
+  --warning: #e5b04a;
+  --warning-soft: rgb(229 176 74 / 0.14);
+  --danger: #e5484d;
+  --danger-soft: rgb(229 72 77 / 0.14);
+  --info: #6db3e8;
+  --info-soft: rgb(109 179 232 / 0.14);
 
-  --bg: #090a10;
-  --bg-glow: radial-gradient(1000px 480px at 8% -8%, rgb(36 87 214 / 0.18), transparent 55%),
-    radial-gradient(800px 400px at 100% 0%, rgb(123 208 255 / 0.08), transparent 45%);
-  --surface: #11131b;
-  --surface-alt: #171a24;
-  --border: #2b3040;
-  --text: #e8eaf0;
-  --text-muted: #aab1c2;
-  --text-faint: #8a91a3;
-  --hairline: rgb(255 255 255 / 0.09);
+  --bg: #0b0d14;
+  --surface: #11141c;
+  --surface-alt: #1a1e28;
+  --border: rgb(238 240 245 / 0.1);
+  --text: #eef0f5;
+  --text-muted: #a3a9b8;
+  --text-faint: #7a8296;
+  --hairline: rgb(238 240 245 / 0.08);
 
-  --sidebar-bg: #0b0c12;
-  --sidebar-elevated: #131622;
-  --sidebar-text: #aab1c2;
-  --sidebar-muted: #8a91a3;
-  --sidebar-active: #ffffff;
-  --sidebar-active-bg: rgb(123 208 255 / 0.12);
-  --sidebar-accent: #7bd0ff;
-  --sidebar-border: rgb(255 255 255 / 0.08);
+  --sidebar-bg: #07080d;
+  --sidebar-elevated: #11141c;
+  --sidebar-text: #a3a9b8;
+  --sidebar-muted: #7a8296;
+  --sidebar-active: #eef0f5;
+  --sidebar-active-bg: rgb(238 240 245 / 0.07);
+  --sidebar-accent: #eef0f5;
+  --sidebar-border: rgb(238 240 245 / 0.08);
 
-  --topbar-bg: rgb(17 19 27 / 0.82);
+  --topbar-bg: rgb(11 13 20 / 0.92);
   --modal-scrim: rgb(0 0 0 / 0.62);
 }
 
 :root {
   --sidebar-width: 260px;
-  --topbar-height: 72px;
+  --topbar-height: 64px;
 
-  --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 18px;
-  --shadow-sm: 0 1px 2px rgb(11 14 28 / 0.04);
-  --shadow: 0 12px 32px rgb(11 14 28 / 0.08);
-  --shadow-lg: 0 28px 56px rgb(11 14 28 / 0.16);
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: none;
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -99,13 +94,20 @@ html.dark {
   --space-6: 32px;
 
   --font: 'Geist', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', 'Geist', sans-serif;
+  --font-display: 'Geist', 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
-  --transition: 0.2s ease;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition: 0.16s var(--ease);
+}
+
+/* Sombras neutras y pequeñas: en oscuro la profundidad la dan los escalones de superficie. */
+html.light {
+  --shadow-sm: 0 1px 2px rgb(17 24 39 / 0.05);
+  --shadow: 0 8px 24px rgb(17 24 39 / 0.06);
+  --shadow-lg: 0 16px 40px rgb(17 24 39 / 0.12);
 }
 
 html.dark {
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.2);
-  --shadow: 0 14px 36px rgb(0 0 0 / 0.35);
-  --shadow-lg: 0 28px 56px rgb(0 0 0 / 0.5);
+  --shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 16px 40px rgb(0 0 0 / 0.5);
 }

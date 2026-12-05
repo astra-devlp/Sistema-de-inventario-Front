@@ -1,12 +1,12 @@
 .cfg {
-  --cfg-r: 22px;
+  --cfg-r: 16px;
   display: flex;
   flex-direction: column;
   gap: clamp(16px, 2vw, 22px);
   width: min(1120px, 100%);
   margin: 0 auto;
   min-width: 0;
-  animation: cfg-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cfg-rise 0.5s var(--ease) both;
 }
 
 .cfg-hero {
@@ -20,38 +20,23 @@
   padding: clamp(22px, 3vw, 32px);
   border: 1px solid var(--border);
   border-radius: var(--cfg-r);
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
-    linear-gradient(320deg, color-mix(in srgb, var(--success) 8%, transparent), transparent 40%),
-    var(--surface);
+  background: var(--surface);
   box-shadow: var(--shadow-sm);
-}
-
-.cfg-hero::after {
-  content: '';
-  position: absolute;
-  inset: auto -10% -40% auto;
-  width: min(420px, 70%);
-  height: 220px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 18%, transparent), transparent 68%);
-  pointer-events: none;
 }
 
 .cfg-hero__eyebrow {
   margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .cfg-hero__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(1.7rem, 1.2rem + 1.8vw, 2.55rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.05;
 }
 
@@ -75,16 +60,15 @@
   padding: 14px 16px;
   border-radius: 16px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--surface-alt);
 }
 
 .cfg-stat__value {
   display: block;
   font-family: var(--font-display);
   font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
@@ -94,8 +78,6 @@
   color: var(--text-faint);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .cfg-toast {
@@ -134,7 +116,7 @@
 }
 
 .cfg-panel--detail {
-  animation: cfg-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cfg-rise 0.4s var(--ease) both;
   border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
 }
 
@@ -163,19 +145,17 @@
 
 .cfg-panel__eyebrow {
   margin: 0 0 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .cfg-panel__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .cfg-panel__sub {
@@ -298,32 +278,15 @@
   gap: 6px;
   min-width: 0;
   padding: 16px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   border: 1px solid var(--border);
-  background:
-    radial-gradient(120px 80px at 100% 0%, var(--tile-glow, transparent), transparent 70%),
-    color-mix(in srgb, var(--surface-alt) 55%, var(--surface));
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease;
+  background: var(--surface-alt);
+  transition: border-color var(--transition);
 }
 
-.cfg-tile[data-tone='barcode'] {
-  --tile-glow: color-mix(in srgb, var(--info) 18%, transparent);
-}
-.cfg-tile[data-tone='scale'] {
-  --tile-glow: color-mix(in srgb, var(--warning) 16%, transparent);
-}
-.cfg-tile[data-tone='printer'] {
-  --tile-glow: color-mix(in srgb, var(--accent) 18%, transparent);
-}
-.cfg-tile[data-tone='dian'] {
-  --tile-glow: color-mix(in srgb, var(--success) 18%, transparent);
-}
 
 .cfg-tile:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  border-color: color-mix(in srgb, var(--text) 24%, var(--border));
 }
 
 .cfg-tile.is-on {
@@ -376,7 +339,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
@@ -392,8 +355,6 @@
   margin: 0 0 8px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text-faint);
 }
 
@@ -417,7 +378,7 @@
   background: var(--surface-alt);
   color: var(--text-muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cfg-chip.is-on {
@@ -484,13 +445,12 @@
 .cfg-ticket-preview__name {
   font-family: var(--font-display);
   font-size: 1.05em;
-  font-weight: 700;
+  font-weight: 600;
   margin-bottom: 4px !important;
 }
 
 .cfg-ticket-preview__reprint {
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
   color: var(--warning);
   margin-bottom: 6px !important;
 }
