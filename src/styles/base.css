@@ -25,8 +25,8 @@ body {
   overflow-x: clip;
   overflow-y: visible;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color var(--transition),
+    color var(--transition);
 }
 
 h1,
@@ -35,7 +35,7 @@ h3,
 h4 {
   margin: 0;
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-weight: 500;
   line-height: 1.25;
 }
 
