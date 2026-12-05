@@ -76,7 +76,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-faint);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -432,7 +432,7 @@
 }
 
 .cfg-ticket-preview[data-size='small'] {
-  font-size: 11px;
+  font-size: 12px;
 }
 .cfg-ticket-preview[data-size='large'] {
   font-size: 13.5px;

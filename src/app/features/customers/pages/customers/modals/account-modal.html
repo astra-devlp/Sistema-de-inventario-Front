@@ -6,13 +6,13 @@
     <p class="acc-toast" role="status">{{ success() }}</p>
   }
   @if (account(); as data) {
-    <p style="margin-bottom: 12px">
+    <p class="mb-3">
       <span class="text-muted">Saldo pendiente:</span>
       <strong>{{ formatCop(data.balance) }}</strong>
     </p>
 
     @if (data.balance !== '0.00') {
-      <form class="form-grid" style="margin-bottom: 16px" (submit)="$event.preventDefault(); pay()">
+      <form class="form-grid mb-4" (submit)="$event.preventDefault(); pay()">
         <div class="field">
           <label class="label" for="ab-method">Medio</label>
           <select id="ab-method" class="select" [ngModel]="method()" (ngModelChange)="method.set($event)" name="method">
@@ -47,7 +47,7 @@
       </form>
     }
 
-    <h3 class="label" style="margin: 8px 0">Ventas a crédito</h3>
+    <h3 class="label my-2">Ventas a crédito</h3>
     <div class="table-wrap">
       <table class="table">
         <thead>
@@ -68,7 +68,7 @@
       </table>
     </div>
 
-    <h3 class="label" style="margin: 16px 0 8px">Abonos</h3>
+    <h3 class="label mt-4 mb-2">Abonos</h3>
     <div class="table-wrap">
       <table class="table">
         <thead>

@@ -3,10 +3,10 @@
 </button>
 
 @if (open()) {
-  <section class="card" style="position: absolute; right: 16px; top: 64px; width: min(360px, calc(100vw - 32px)); z-index: 30; padding: 16px">
+  <section class="card assistant-popover">
     <h2>Asistente</h2>
     <p class="hint">Solo lee los datos de tu empresa. No registra ventas ni cambia el stock.</p>
-    <div style="max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0">
+    <div class="assistant-log">
       @for (message of messages(); track $index) {
         <p [class.text-muted]="message.role === 'assistant'"><strong>{{ message.role === 'user' ? 'Tú' : 'Astra' }}:</strong> {{ message.content }}</p>
       }
@@ -16,7 +16,7 @@
     }
     <form (submit)="$event.preventDefault(); ask()">
       <input class="input" [value]="draft()" (input)="draft.set($any($event.target).value)" placeholder="Pregunta por las ventas o el catálogo" />
-      <button type="submit" class="btn btn--primary" style="margin-top: 8px" [disabled]="busy()">Preguntar</button>
+      <button type="submit" class="btn btn--primary mt-2" [disabled]="busy()">Preguntar</button>
     </form>
   </section>
 }

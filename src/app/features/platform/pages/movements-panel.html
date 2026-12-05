@@ -2,35 +2,35 @@
   <div class="toolbar">
     <h2 class="acc-panel__title">Movimientos</h2>
   </div>
-  <p class="hint" style="margin: 0 16px 16px">
+  <p class="hint mx-4 mb-4">
     Ejemplo: 6 publicidades de $10.000 → total $60.000. Elige gasto o ingreso, cantidad y valor unitario.
   </p>
 
   @if (notice()) {
-    <p class="acc-toast" role="status" style="margin: 16px">{{ notice() }}</p>
+    <p class="acc-toast m-4" role="status">{{ notice() }}</p>
   }
   @if (error()) {
-    <p class="auth-error" role="alert" style="margin: 16px">{{ error() }}</p>
+    <p class="auth-error m-4" role="alert">{{ error() }}</p>
   }
 
   @if (ledger(); as book) {
-    <div class="toolbar" style="gap: 24px; flex-wrap: wrap; margin: 0 16px 16px">
+    <div class="toolbar gap-6 flex-wrap mx-4 mb-4">
       <div>
         <span class="text-muted">Ingresos</span>
-        <strong style="display: block">{{ formatCop(book.ingresos) }}</strong>
+        <strong class="block">{{ formatCop(book.ingresos) }}</strong>
       </div>
       <div>
         <span class="text-muted">Gastos</span>
-        <strong style="display: block">{{ formatCop(book.gastos) }}</strong>
+        <strong class="block">{{ formatCop(book.gastos) }}</strong>
       </div>
       <div>
         <span class="text-muted">Balance</span>
-        <strong style="display: block">{{ formatCop(book.balance) }}</strong>
+        <strong class="block">{{ formatCop(book.balance) }}</strong>
       </div>
     </div>
   }
 
-  <form class="form-grid" style="padding: 0 16px 16px" autocomplete="off" [formGroup]="form" (submit)="$event.preventDefault(); submit()">
+  <form class="form-grid px-4 pb-4" autocomplete="off" [formGroup]="form" (submit)="$event.preventDefault(); submit()">
     <div class="field">
       <label class="label" for="mv-kind">Tipo <span class="required">*</span></label>
       <select id="mv-kind" class="select" formControlName="kind">
@@ -77,7 +77,7 @@
       <label class="label" for="mv-note">Nota</label>
       <input id="mv-note" class="input" type="text" maxlength="500" formControlName="note" />
     </div>
-    <div class="field field--full" style="display: flex; gap: 8px; flex-wrap: wrap">
+    <div class="field field--full flex gap-2 flex-wrap">
       <button type="submit" class="btn btn--primary" [disabled]="submitting()">
         @if (editingId() === null) {
           <app-icon name="plus" />

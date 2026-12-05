@@ -4,21 +4,21 @@
 />
 
 @if (error()) {
-  <p class="auth-error" style="margin-bottom: 16px" role="alert">{{ error() }}</p>
+  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
 }
 
 @if (loading()) {
-  <section class="card" style="margin-bottom: 24px">
+  <section class="card mb-6">
     <div class="toolbar"><h2 class="acc-panel__title">Turno</h2></div>
-    <p class="hint" style="padding: 16px" role="status">Cargando cajas y sedes…</p>
+    <p class="hint p-4" role="status">Cargando cajas y sedes…</p>
   </section>
 } @else if (current(); as shift) {
-  <section class="card" style="margin-bottom: 24px">
+  <section class="card mb-6">
     <div class="toolbar">
       <h2 class="acc-panel__title">Mi turno abierto</h2>
       <button type="button" class="btn btn--danger" (click)="closeMine()">Cerrar turno</button>
     </div>
-    <div style="padding: 16px">
+    <div class="p-4">
       <dl class="business-profile">
         <div class="business-profile__item">
           <dt>Caja</dt>
@@ -42,14 +42,14 @@
 } @else if (withoutLocation()) {
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
 } @else {
-  <section class="card" style="margin-bottom: 24px">
+  <section class="card mb-6">
     <div class="toolbar"><h2 class="acc-panel__title">Abrir turno</h2></div>
-    <form class="form-grid" style="padding: 16px" (submit)="$event.preventDefault(); openShift()">
+    <form class="form-grid p-4" (submit)="$event.preventDefault(); openShift()">
       @if (conflict(); as c) {
         <p class="auth-error field--full" role="alert">
           {{ c.message }}
           @if (c.kind === 'user_busy') {
-            <button type="button" class="btn btn--outline" style="margin-left: 12px" (click)="showMine()">Ver mi turno</button>
+            <button type="button" class="btn btn--outline ml-3" (click)="showMine()">Ver mi turno</button>
           }
         </p>
       }
@@ -93,7 +93,7 @@
 
 @if (isStaff()) {
   <section class="card">
-    <div class="toolbar" style="gap: 8px">
+    <div class="toolbar gap-2">
       <h2 class="acc-panel__title">Turnos</h2>
       <select class="select" aria-label="Estado" [disabled]="loading()" (change)="onStatus($event)">
         <option value="">Todos</option>
@@ -101,7 +101,7 @@
         <option value="cerrado" [selected]="statusFilter() === 'cerrado'">Cerrados</option>
       </select>
     </div>
-    <p class="hint" style="padding: 0 16px">
+    <p class="hint px-4">
       @if (auth.isCompanyAdmin()) {
         Ves los turnos de toda la empresa.
       } @else {
@@ -154,7 +154,7 @@
       </table>
     </div>
     @if (hasMore()) {
-      <div style="padding: 12px; text-align: center">
+      <div class="p-3 text-center">
         <button type="button" class="btn btn--outline" (click)="loadMore()">Ver más</button>
       </div>
     }
