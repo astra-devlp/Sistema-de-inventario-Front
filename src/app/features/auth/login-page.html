@@ -1,13 +1,12 @@
 <section class="fixed inset-0 overflow-y-auto bg-background font-body-md text-on-surface antialiased">
   <button
-    class="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container hover:text-primary md:top-6 md:right-6"
+    class="absolute top-4 right-4 z-10 inline-flex h-10 w-10 items-center justify-center rounded-lg border-0 bg-transparent text-on-surface-variant transition hover:bg-surface-container hover:text-primary md:top-6 md:right-6"
     type="button"
     (click)="theme.toggle()"
     [attr.aria-label]="theme.theme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
   >
     <span
       class="material-symbols-outlined transition-colors duration-200"
-      [class.text-yellow-400]="theme.theme() === 'dark'"
       aria-hidden="true"
     >
       {{ theme.theme() === 'dark' ? 'light_mode' : 'dark_mode' }}
@@ -25,7 +24,7 @@
       />
 
       <h1
-        class="mb-6 max-w-[14ch] font-display text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.04em] text-primary sm:text-[3.5rem]"
+        class="mb-6 max-w-[14ch] font-display text-[2.6rem] leading-[1.02] font-medium tracking-[-0.03em] text-primary sm:text-[3.5rem]"
       >
         Inventario
         <span class="text-on-surface-variant">de tu negocio, en un solo lugar.</span>
@@ -37,7 +36,7 @@
         @for (point of points; track point.label) {
           <li class="flex items-center gap-3">
             <span
-              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-accent"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-container text-on-surface-variant"
               aria-hidden="true"
             >
               <span class="material-symbols-outlined text-[20px]">{{ point.icon }}</span>
@@ -54,7 +53,7 @@
       (submit)="$event.preventDefault(); submit()"
     >
       <div>
-        <h2 class="font-display text-[1.5rem] font-semibold tracking-[-0.02em] text-primary">Iniciar sesión</h2>
+        <h2 class="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-primary">Iniciar sesión</h2>
         <p class="mt-1 text-body-sm text-on-surface-variant">Usa el correo y la contraseña de tu cuenta.</p>
       </div>
 
@@ -98,7 +97,7 @@
       </div>
 
       <button
-        class="btn-brand mt-1 inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-semibold"
+        class="btn-brand mt-1 inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-medium"
         type="submit"
         [disabled]="submitting()"
       >

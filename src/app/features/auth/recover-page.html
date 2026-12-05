@@ -5,7 +5,7 @@
       (submit)="$event.preventDefault(); step() === 'email' ? sendCode() : step() === 'code' ? checkCode() : savePassword()"
     >
       <div>
-        <h1 class="font-display text-[1.5rem] font-semibold tracking-[-0.02em] text-primary">Recuperar contraseña</h1>
+        <h1 class="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-primary">Recuperar contraseña</h1>
         <p class="mt-1 text-body-sm text-on-surface-variant">
           @switch (step()) {
             @case ('email') { Te enviaremos un código de 6 dígitos al correo de tu cuenta. }
@@ -58,9 +58,9 @@
         <p class="rounded-lg bg-surface-container px-3 py-2.5 text-body-sm text-on-surface" role="status">
           Tu contraseña quedó cambiada. Ya puedes iniciar sesión con ella.
         </p>
-        <a class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg px-6 font-semibold" routerLink="/login">Ir a iniciar sesión</a>
+        <a class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg px-6 font-medium" routerLink="/login">Ir a iniciar sesión</a>
       } @else {
-        <button class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-semibold"
+        <button class="btn-brand inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-medium"
           type="submit" [disabled]="busy()">
           @if (busy()) { Espera… } @else {
             @switch (step()) {
