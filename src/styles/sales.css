@@ -58,9 +58,14 @@
   padding: 6px 10px;
 }
 
-.sale__reprint {
-  display: flex;
+.page-header__actions > .sale__reprint {
+  flex-wrap: nowrap;
   gap: var(--space-2);
+}
+
+.sale__reprint .input {
+  width: 360px;
+  max-width: 100%;
 }
 
 .sale__receipt {
