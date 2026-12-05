@@ -1,3 +1,13 @@
+/* Barras de desplazamiento y controles nativos siguen el tema. */
+:root,
+html.dark {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
+}
+
 /* Tema claro: neutros fríos de baja saturación y un solo acento (el azul de la marca). */
 html.light {
   --primary: #2457d6;

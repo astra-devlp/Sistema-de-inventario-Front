@@ -26,21 +26,21 @@
     </div>
   </div>
   <div class="card stat">
-    <span class="stat__icon stat__icon--success"><app-icon name="check" [size]="20" /></span>
+    <span class="stat__icon"><app-icon name="check" [size]="20" /></span>
     <div>
       <p class="stat__label">Activos</p>
       <p class="stat__value">{{ stats()?.active ?? 0 }}</p>
     </div>
   </div>
   <div class="card stat">
-    <span class="stat__icon stat__icon--info"><app-icon name="tag" [size]="20" /></span>
+    <span class="stat__icon"><app-icon name="tag" [size]="20" /></span>
     <div>
       <p class="stat__label">Categorías</p>
       <p class="stat__value">{{ stats()?.categories ?? 0 }}</p>
     </div>
   </div>
   <div class="card stat">
-    <span class="stat__icon stat__icon--warning"><app-icon name="alert" [size]="20" /></span>
+    <span class="stat__icon"><app-icon name="alert" [size]="20" /></span>
     <div>
       <p class="stat__label">Inactivos</p>
       <p class="stat__value">{{ stats()?.inactive ?? 0 }}</p>

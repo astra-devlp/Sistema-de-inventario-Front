@@ -36,25 +36,12 @@
 .stat__icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--accent);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text-muted);
   flex-shrink: 0;
-}
-
-.stat__icon--success {
-  background: var(--success-soft);
-  color: var(--success);
-}
-.stat__icon--warning {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-.stat__icon--info {
-  background: var(--info-soft);
-  color: var(--info);
 }
 
 .stat__label {
