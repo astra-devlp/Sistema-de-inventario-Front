@@ -5,10 +5,10 @@
   </div>
 
   @if (notice()) {
-    <p class="acc-toast" role="status" style="margin: 16px">{{ notice() }}</p>
+    <p class="acc-toast m-4" role="status">{{ notice() }}</p>
   }
   @if (error()) {
-    <p class="auth-error" role="alert" style="margin: 16px">{{ error() }}</p>
+    <p class="auth-error m-4" role="alert">{{ error() }}</p>
   }
 
   <div class="table-wrap">

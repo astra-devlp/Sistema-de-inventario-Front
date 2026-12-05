@@ -1,5 +1,5 @@
-<section class="card" style="margin-bottom: 16px">
-  <h2 class="card__title" style="margin-bottom: 12px">Trasladar a otra sede</h2>
+<section class="card mb-4">
+  <h2 class="card__title mb-3">Trasladar a otra sede</h2>
   @if (!canWrite()) {
     <p class="hint">Esta sede está inactiva: no puede enviar traslados.</p>
   } @else if (destinations().length === 0) {
@@ -47,7 +47,7 @@
 </section>
 
 <section class="card">
-  <h2 class="card__title" style="margin-bottom: 12px">Traslados de esta sede</h2>
+  <h2 class="card__title mb-3">Traslados de esta sede</h2>
   <div class="table-wrap">
     <table class="table">
       <thead>

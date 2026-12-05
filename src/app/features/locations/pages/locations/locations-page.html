@@ -4,10 +4,10 @@
 />
 
 @if (error()) {
-  <p class="auth-error" style="margin-bottom: 16px" role="alert">
+  <p class="auth-error mb-4" role="alert">
     {{ error() }}
     @if (offer() && isAdmin()) {
-      <button type="button" class="btn btn--outline" style="margin-left: 12px" (click)="acceptOffer()">
+      <button type="button" class="btn btn--outline ml-3" (click)="acceptOffer()">
         Desactivar
       </button>
     }
@@ -18,7 +18,7 @@
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
 }
 
-<section class="card" style="margin-bottom: 24px">
+<section class="card mb-6">
   <div class="toolbar">
     <h2 class="acc-panel__title">Sedes</h2>
     @if (isAdmin()) {

@@ -1,12 +1,12 @@
 <section class="card">
-  <div class="toolbar" style="gap: 8px">
-    <p class="hint" style="margin: 0">
+  <div class="toolbar gap-2">
+    <p class="hint m-0">
       Se carga una sola vez por producto y sede; después se corrige con un ajuste. Si una fila falla, no se guarda nada.
     </p>
   </div>
 
   @if (error()) {
-    <p class="auth-error" style="margin: 16px" role="alert">{{ error() }}</p>
+    <p class="auth-error m-4" role="alert">{{ error() }}</p>
   }
 
   <div class="table-wrap">
@@ -43,10 +43,10 @@
                 (input)="setQuantity($index, $event)"
               />
               @if (unitOf(row.productId); as unit) {
-                <span class="hint" style="display: block">{{ unit.abbreviation }} · {{ unit.unit_type === 'Cantidad' ? 'enteras' : 'hasta 3 decimales' }}</span>
+                <span class="hint block">{{ unit.abbreviation }} · {{ unit.unit_type === 'Cantidad' ? 'enteras' : 'hasta 3 decimales' }}</span>
               }
             </td>
-            <td class="text-danger" style="min-width: 260px; white-space: normal" role="alert">{{ rowErrors().get($index) }}</td>
+            <td class="text-danger cell-error" role="alert">{{ rowErrors().get($index) }}</td>
             <td class="col-actions">
               <button type="button" class="btn btn--icon" aria-label="Quitar fila" (click)="removeRow($index)">
                 <app-icon name="x" />
@@ -58,7 +58,7 @@
     </table>
   </div>
 
-  <div class="toolbar" style="gap: 8px">
+  <div class="toolbar gap-2">
     <button type="button" class="btn btn--outline" (click)="addRow()">Agregar fila</button>
     <button type="button" class="btn btn--outline" [disabled]="withoutStock().length === 0" (click)="addWithoutStock()">
       Agregar productos sin stock ({{ withoutStock().length }})
