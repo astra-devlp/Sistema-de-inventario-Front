@@ -188,29 +188,29 @@
 }
 
 /* Esqueleto de carga: bloques quietos, sin brillo animado. */
-.dash-skeleton-block {
+.skeleton-block {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.dash-skeleton {
+.skeleton {
   display: block;
   border-radius: 6px;
   background: var(--surface-alt);
 }
 
-.dash-skeleton--value {
+.skeleton--value {
   width: 60%;
   height: 28px;
 }
 
-.dash-skeleton--line {
+.skeleton--line {
   width: 40%;
   height: 16px;
 }
 
-.dash-skeleton--chart {
+.skeleton--chart {
   width: 100%;
   height: 280px;
 }
