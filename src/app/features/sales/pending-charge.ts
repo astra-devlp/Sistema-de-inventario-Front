@@ -3,7 +3,8 @@ import { PaymentMethod } from './sale-math';
 import { SaleCreatePayload } from './sale.model';
 
 const KEY = 'inventario.pendingCharge';
-const METHODS: PaymentMethod[] = ['efectivo', 'tarjeta', 'transferencia'];
+// `credito` también: un fiado interrumpido por la red debe reintentarse con su clave, no cobrarse dos veces.
+const METHODS: PaymentMethod[] = ['efectivo', 'tarjeta', 'transferencia', 'credito'];
 
 /**
  * Cobro enviado cuyo resultado no se conoce (se cayó la red o el servidor respondió 5xx). Guarda lo mismo que viajó:
@@ -32,7 +33,9 @@ function isPending(value: unknown): value is PendingCharge {
     v['items'].length > 0 &&
     v['items'].every((i) => typeof i?.product_id === 'number' && typeof i?.quantity === 'string') &&
     Array.isArray(v['payments']) &&
-    v['payments'].every((p) => METHODS.includes(p?.method) && typeof p?.amount === 'string')
+    v['payments'].every((p) => METHODS.includes(p?.method) && typeof p?.amount === 'string') &&
+    // Un crédito sin cliente no existe: el back lo rechazaría y la deuda no tendría dueño.
+    (v['customer_id'] !== null || !v['payments'].some((p) => p.method === 'credito'))
   );
 }
 

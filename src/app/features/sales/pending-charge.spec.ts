@@ -22,6 +22,35 @@ describe('cobro pendiente', () => {
     expect(pendingPayload(pending!)).toEqual(payload);
   });
 
+  it('una venta a crédito (fiado) también queda pendiente, con su cliente, para reintentarla con la misma clave', () => {
+    const fiado: SaleCreatePayload = {
+      idempotency_key: 'clave-fiado-1234',
+      items: [{ product_id: 1, quantity: '2' }],
+      payments: [
+        { method: 'efectivo', amount: '2000.00' },
+        { method: 'credito', amount: '6000.00' },
+      ],
+      customer_id: 42,
+    };
+    savePendingCharge(fiado, 7);
+    expect(pendingPayload(loadPendingCharge(7)!)).toEqual(fiado);
+  });
+
+  it('un crédito sin cliente no es un cobro válido y se ignora', () => {
+    sessionStorage.setItem(
+      'inventario.pendingCharge',
+      JSON.stringify({
+        idempotency_key: 'clave-fiado-1234',
+        items: [{ product_id: 1, quantity: '2' }],
+        payments: [{ method: 'credito', amount: '6000.00' }],
+        customer_id: null,
+        user_id: 7,
+        saved_at: '2026-12-14T10:00:00.000Z',
+      }),
+    );
+    expect(loadPendingCharge(7)).toBeNull();
+  });
+
   it('vive en sessionStorage, nunca en localStorage', () => {
     localStorage.clear();
     savePendingCharge(payload, 7);
