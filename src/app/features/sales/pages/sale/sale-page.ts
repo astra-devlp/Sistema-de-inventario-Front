@@ -30,7 +30,8 @@ import { LineDiscountInput, centsToMoney, lineNetCents, lineTotal } from '../../
 import { saleErrorKind, saleErrorMessage, saleRowErrors } from '../../sale-errors';
 import { AuthorizationPayload } from '../../return.model';
 import { DianDocument } from '../../dian-documents';
-import { PosProduct, Sale, SaleItemPayload } from '../../sale.model';
+import { LookupResponse, PosProduct, Sale, SaleItemPayload } from '../../sale.model';
+import { ScanQueue, ScanResult } from '../../scan-queue';
 import { AuthDialog } from './auth-dialog';
 import { ChargeModal, ChargeRequest } from './charge-modal';
 import { Receipt } from './receipt';
@@ -207,33 +208,51 @@ export class SalePage {
 
   // ---- búsqueda y escaneo ----
 
-  /** Enter (el lector de códigos teclea el código y Enter): consulta y decide qué hacer según `match`. */
+  /** Códigos escaneados: se consultan uno a la vez y en orden; ninguno se pierde aunque la red vaya lenta. */
+  private readonly scans = new ScanQueue<LookupResponse>(
+    (code) => this.facade.lookup(code),
+    (code, result) => this.onLookup(code, result),
+    () => {
+      this.looking.set(false);
+      this.focusSearch();
+    },
+  );
+
+  /**
+   * Enter (el lector de códigos teclea el código y Enter): la casilla queda vacía de una vez para el siguiente
+   * escaneo y el código entra a la cola.
+   */
   protected search(): void {
     const q = this.query().trim();
-    if (!q || this.looking()) return;
+    if (!q) return;
+    this.query.set('');
+    if (!this.scans.busy) {
+      // Una tanda nueva de escaneos: se limpian los avisos y opciones de la anterior.
+      this.notice.set(null);
+      this.choices.set([]);
+    }
     this.looking.set(true);
-    this.notice.set(null);
-    this.choices.set([]);
-    this.facade.lookup(q).subscribe({
-      next: (response) => {
-        this.looking.set(false);
-        this.query.set('');
-        const decision = decideLookup(response);
-        if (decision.action === 'add') this.add(decision.product, decision.presentation);
-        else if (decision.action === 'choose') {
-          this.choices.set(decision.products);
-          this.choicesMore.set(decision.hasMore);
-        } else this.notice.set(`Sin resultados para «${q}»`);
-        this.focusSearch();
-      },
-      error: (err) => {
-        this.looking.set(false);
-        // El 409 de producto inactivo trae su propio mensaje: se muestra tal cual.
-        this.notice.set(httpErrorMessage(err, 'No se pudo buscar el producto'));
-        this.query.set('');
-        this.focusSearch();
-      },
-    });
+    this.scans.push(q);
+  }
+
+  /** Lo que se hace con la respuesta de un código, según `match`. Los avisos de una misma tanda se suman. */
+  private onLookup(q: string, result: ScanResult<LookupResponse>): void {
+    if (!result.ok) {
+      // El 409 de producto inactivo trae su propio mensaje: se muestra tal cual.
+      this.addNotice(`${httpErrorMessage(result.error, 'No se pudo buscar el producto')} («${q}»)`);
+      return;
+    }
+    const decision = decideLookup(result.value);
+    if (decision.action === 'add') this.add(decision.product, decision.presentation);
+    else if (decision.action === 'choose') {
+      this.choices.set(decision.products);
+      this.choicesMore.set(decision.hasMore);
+    } else this.addNotice(`Sin resultados para «${q}»`);
+  }
+
+  private addNotice(text: string): void {
+    const current = this.notice();
+    this.notice.set(current ? `${current} · ${text}` : text);
   }
 
   protected choose(product: PosProduct, presentation?: PresentationRef): void {
