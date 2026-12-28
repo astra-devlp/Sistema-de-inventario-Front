@@ -10,9 +10,13 @@ import { Icon } from '@shared/ui/icon/icon';
 import {
   DianApi,
   EMPTY_RESOLUTION,
+  issuerError,
+  issuerFromConfig,
+  issuerPayload,
   resolutionFromConfig,
   resolutionPayload,
   type DianConfig,
+  type DianIssuerForm,
   type DianResolutionForm,
 } from './dian.api';
 import {
@@ -44,6 +48,8 @@ export class SettingsPage {
   private readonly current = readSettings();
   private serverDian: DianConfig | null = null;
   protected readonly dianResolution = signal<DianResolutionForm>({ ...EMPTY_RESOLUTION });
+  /** `null` mientras el back no entregue los datos del emisor. */
+  protected readonly dianIssuer = signal<DianIssuerForm | null>(null);
   protected readonly dianNumbering = signal<{
     next: string | null;
     remaining: number | null;
@@ -172,6 +178,7 @@ export class SettingsPage {
   private applyServerDian(cfg: DianConfig): void {
     this.serverDian = cfg;
     this.dianResolution.set(resolutionFromConfig(cfg));
+    this.dianIssuer.set(issuerFromConfig(cfg));
     this.dianNumbering.set({
       next: cfg.next_invoice_number ?? null,
       remaining: cfg.remaining_invoice_numbers ?? null,
@@ -246,6 +253,10 @@ export class SettingsPage {
     this.dianResolution.update((current) => ({ ...current, ...partial }));
   }
 
+  protected patchIssuer(partial: Partial<DianIssuerForm>): void {
+    this.dianIssuer.update((current) => (current ? { ...current, ...partial } : current));
+  }
+
   protected patchDian(partial: Partial<DevicesConfig['dian']>): void {
     this.devices.update((current) => ({
       ...current,
@@ -297,6 +308,12 @@ export class SettingsPage {
       this.flash('Solo el Administrador guarda la configuración DIAN en el servidor.');
       return;
     }
+    const issuer = this.dianIssuer();
+    const invalid = issuer && issuerError(issuer);
+    if (invalid) {
+      this.flash(invalid);
+      return;
+    }
     const dian = this.devices().dian;
     const payload = {
       enabled: dian.connected,
@@ -306,6 +323,7 @@ export class SettingsPage {
       software_id: dian.softwareId.trim() || null,
       software_pin: dian.softwarePin.trim() || null,
       ...resolutionPayload(this.dianResolution()),
+      ...issuerPayload(issuer, this.serverDian),
     };
     this.dianApi.saveConfig(payload).subscribe({
       next: (cfg) => {

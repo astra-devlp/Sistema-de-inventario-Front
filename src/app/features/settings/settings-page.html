@@ -505,6 +505,63 @@
               </select>
             </div>
 
+            @if (dianIssuer(); as issuer) {
+              <div class="field">
+                <label class="label" for="cfg-dian-city">Municipio (código DANE)</label>
+                <input
+                  id="cfg-dian-city"
+                  class="input"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="5"
+                  [ngModel]="issuer.cityCode"
+                  (ngModelChange)="patchIssuer({ cityCode: $event })"
+                  placeholder="11001"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="cfg-dian-regime">Régimen</label>
+                <select
+                  id="cfg-dian-regime"
+                  class="select"
+                  [ngModel]="issuer.taxRegime"
+                  (ngModelChange)="patchIssuer({ taxRegime: $event })"
+                >
+                  <option value="">Sin definir</option>
+                  <option value="48">48 · Responsable de IVA</option>
+                  <option value="49">49 · No responsable de IVA</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="cfg-dian-organization">Tipo de organización</label>
+                <select
+                  id="cfg-dian-organization"
+                  class="select"
+                  [ngModel]="issuer.organizationType"
+                  (ngModelChange)="patchIssuer({ organizationType: $event })"
+                >
+                  <option value="">Sin definir</option>
+                  <option value="1">Persona jurídica</option>
+                  <option value="2">Persona natural</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label" for="cfg-dian-email">Correo para facturas electrónicas</label>
+                <input
+                  id="cfg-dian-email"
+                  class="input"
+                  type="email"
+                  [ngModel]="issuer.email"
+                  (ngModelChange)="patchIssuer({ email: $event })"
+                  placeholder="facturas@miempresa.co"
+                />
+              </div>
+              <p class="hint field--full">
+                Sin estos cuatro datos no se puede facturar. La dirección de la empresa también es obligatoria:
+                se edita en <a routerLink="/cuenta">Mi cuenta</a>.
+              </p>
+            }
+
           <h4 class="cfg-panel__subtitle">Resolución de numeración (la entrega la DIAN)</h4>
           @if (dianNumbering(); as num) {
             <p class="hint">

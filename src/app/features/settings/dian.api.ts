@@ -21,6 +21,20 @@ export interface DianConfig {
   resolution_valid_from: string | null;
   resolution_valid_to: string | null;
   technical_key: string | null;
+  /*
+   * Datos del emisor y datos fiscales. Opcionales: un back anterior no los entrega y, además,
+   * rechaza con 422 los campos que no conoce, así que solo se envían si vinieron en la lectura.
+   */
+  /** Municipio del emisor: código DANE de 5 dígitos. */
+  city_code?: string | null;
+  /** 48 responsable de IVA, 49 no responsable. */
+  tax_regime?: string | null;
+  /** 1 persona jurídica, 2 persona natural. */
+  organization_type?: string | null;
+  /** Correo de recepción de facturas electrónicas. */
+  email?: string | null;
+  tax_responsibilities?: string[];
+  credit_term_days?: number | null;
   service_url_configured: boolean;
   service_reachable: boolean | null;
   service_mode: string | null;
@@ -96,6 +110,51 @@ export function resolutionPayload(form: DianResolutionForm) {
     resolution_valid_to: text(form.validTo),
     technical_key: text(form.technicalKey),
     test_set_id: text(form.testSetId),
+  };
+}
+
+/** Datos del emisor tal como se editan en el formulario (texto; vacío = sin dato). */
+export interface DianIssuerForm {
+  cityCode: string;
+  taxRegime: string;
+  organizationType: string;
+  email: string;
+}
+
+/** `null` si el back no entrega estos datos: la pantalla no los muestra. */
+export function issuerFromConfig(cfg: DianConfig): DianIssuerForm | null {
+  if (!('city_code' in cfg)) return null;
+  return {
+    cityCode: cfg.city_code ?? '',
+    taxRegime: cfg.tax_regime ?? '',
+    organizationType: cfg.organization_type ?? '',
+    email: cfg.email ?? '',
+  };
+}
+
+/** Mensaje si algo no lo aceptaría el back; los campos vacíos son válidos. */
+export function issuerError(form: DianIssuerForm): string | null {
+  const city = form.cityCode.trim();
+  if (city && !/^\d{5}$/.test(city)) return 'El municipio es el código DANE de 5 dígitos (Bogotá: 11001).';
+  const email = form.email.trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Revisa el correo de recepción de facturas.';
+  return null;
+}
+
+/**
+ * Campos que se agregan al `PUT /dian/config`. El `PUT` reemplaza toda la configuración, así que las
+ * responsabilidades fiscales y el plazo de crédito (que esta pantalla no edita) se devuelven como llegaron.
+ */
+export function issuerPayload(form: DianIssuerForm | null, server: DianConfig | null) {
+  if (!form || !server) return {};
+  const text = (v: string) => v.trim() || null;
+  return {
+    city_code: text(form.cityCode),
+    tax_regime: text(form.taxRegime),
+    organization_type: text(form.organizationType),
+    email: text(form.email),
+    ...('tax_responsibilities' in server ? { tax_responsibilities: server.tax_responsibilities } : {}),
+    ...('credit_term_days' in server ? { credit_term_days: server.credit_term_days } : {}),
   };
 }
 

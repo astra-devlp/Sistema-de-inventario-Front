@@ -1,4 +1,12 @@
-import { resolutionFromConfig, resolutionPayload, EMPTY_RESOLUTION, type DianConfig } from './dian.api';
+import {
+  EMPTY_RESOLUTION,
+  issuerError,
+  issuerFromConfig,
+  issuerPayload,
+  resolutionFromConfig,
+  resolutionPayload,
+  type DianConfig,
+} from './dian.api';
 
 describe('resolución de numeración DIAN en el formulario', () => {
   it('manda números enteros, prefijo en mayúsculas y vacíos como null', () => {
@@ -34,5 +42,49 @@ describe('resolución de numeración DIAN en el formulario', () => {
     expect(form.from).toBe('990');
     expect(form.to).toBe('');
     expect(form.prefix).toBe('SETT');
+  });
+});
+
+describe('datos del emisor DIAN', () => {
+  const server = {
+    city_code: '11001',
+    tax_regime: null,
+    organization_type: '1',
+    email: null,
+    tax_responsibilities: ['O-13', 'O-15'],
+    credit_term_days: 30,
+  } as unknown as DianConfig;
+  const empty = { cityCode: '', taxRegime: '', organizationType: '', email: '' };
+
+  it('lee lo guardado y deja vacío lo que falta', () => {
+    expect(issuerFromConfig(server)).toEqual({ ...empty, cityCode: '11001', organizationType: '1' });
+  });
+
+  it('con un back que no los entrega no hay formulario ni campos que enviar', () => {
+    const old = { nit: '900123456' } as DianConfig;
+    expect(issuerFromConfig(old)).toBeNull();
+    expect(issuerPayload(null, old)).toEqual({});
+  });
+
+  it('manda los vacíos como null y no borra los datos fiscales que la pantalla no edita', () => {
+    expect(issuerPayload({ ...empty, cityCode: ' 05001 ', email: ' a@b.co ' }, server)).toEqual({
+      city_code: '05001',
+      tax_regime: null,
+      organization_type: null,
+      email: 'a@b.co',
+      tax_responsibilities: ['O-13', 'O-15'],
+      credit_term_days: 30,
+    });
+  });
+
+  it('no inventa datos fiscales si el back no los entrega', () => {
+    const payload = issuerPayload(empty, { city_code: null } as DianConfig);
+    expect(Object.keys(payload)).toEqual(['city_code', 'tax_regime', 'organization_type', 'email']);
+  });
+
+  it('valida municipio y correo, y acepta los vacíos', () => {
+    expect(issuerError(empty)).toBeNull();
+    expect(issuerError({ ...empty, cityCode: '110' })).toContain('DANE');
+    expect(issuerError({ ...empty, email: 'sin-arroba' })).toContain('correo');
   });
 });
