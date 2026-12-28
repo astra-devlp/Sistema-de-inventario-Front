@@ -88,6 +88,11 @@ describe('Configuración: datos del emisor DIAN', () => {
     http.expectNone(`${API_URL}/dian/config`);
   });
 
+  it('muestra la resolución de numeración una sola vez', async () => {
+    const el = await open(base);
+    expect(el.querySelectorAll('#cfg-dian-res-number')).toHaveLength(1);
+  });
+
   it('con un back anterior no muestra los campos ni los envía', async () => {
     const el = await open(base);
     expect(el.querySelector('#cfg-dian-city')).toBeNull();
