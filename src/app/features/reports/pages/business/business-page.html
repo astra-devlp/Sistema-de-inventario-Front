@@ -6,7 +6,8 @@
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
 } @else {
   <div class="report__bar-top">
-    <div class="segmented" role="group" aria-label="Reporte">
+    <div class="segmented" role="group" aria-label="Reporte" [attr.data-tab]="tab()">
+      <span class="segmented__thumb" aria-hidden="true"></span>
       <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'ganancia'" (click)="setTab('ganancia')">Ganancia</button>
       <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'horas'" (click)="setTab('horas')">Horas y días</button>
       <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'quietos'" (click)="setTab('quietos')">Productos quietos</button>
@@ -17,42 +18,45 @@
   </div>
 
   <section class="card report__filters">
-    <div class="filter-row">
-      <div class="field">
-        <label class="label" for="br-location">Sede</label>
-        <select id="br-location" class="select" (change)="onLocation($event)">
-          <option value="" [selected]="locationId() === null">Todas las sedes</option>
-          @for (location of options(); track location.id) {
-            <option [value]="location.id" [selected]="location.id === locationId()">
-              {{ location.name }}{{ location.is_active ? '' : ' (inactiva)' }}
-            </option>
-          }
-        </select>
-      </div>
-      @if (tab() === 'quietos') {
+    <!-- Se vuelve a crear al cambiar de reporte para que los filtros entren deslizándose. -->
+    @for (shown of [tab()]; track 'filtros-' + shown) {
+      <div class="filter-row">
         <div class="field">
-          <label class="label" for="br-days">Sin ventas hace</label>
-          <select id="br-days" class="select" (change)="onDays($event)">
-            @for (option of idleDays; track option) {
-              <option [value]="option" [selected]="option === days()">{{ option }} días o más</option>
+          <label class="label" for="br-location">Sede</label>
+          <select id="br-location" class="select" (change)="onLocation($event)">
+            <option value="" [selected]="locationId() === null">Todas las sedes</option>
+            @for (location of options(); track location.id) {
+              <option [value]="location.id" [selected]="location.id === locationId()">
+                {{ location.name }}{{ location.is_active ? '' : ' (inactiva)' }}
+              </option>
             }
           </select>
         </div>
-      } @else {
-        <div class="field">
-          <label class="label" for="br-from">Desde</label>
-          <input id="br-from" class="input" type="date" [value]="from()" [max]="today" (change)="onFrom($event)" />
-        </div>
-        <div class="field">
-          <label class="label" for="br-to">Hasta</label>
-          <input id="br-to" class="input" type="date" [value]="to()" [max]="today" (change)="onTo($event)" />
-        </div>
-      }
-    </div>
+        @if (tab() === 'quietos') {
+          <div class="field">
+            <label class="label" for="br-days">Sin ventas hace</label>
+            <select id="br-days" class="select" (change)="onDays($event)">
+              @for (option of idleDays; track option) {
+                <option [value]="option" [selected]="option === days()">{{ option }} días o más</option>
+              }
+            </select>
+          </div>
+        } @else {
+          <div class="field">
+            <label class="label" for="br-from">Desde</label>
+            <input id="br-from" class="input" type="date" [value]="from()" [max]="today" (change)="onFrom($event)" />
+          </div>
+          <div class="field">
+            <label class="label" for="br-to">Hasta</label>
+            <input id="br-to" class="input" type="date" [value]="to()" [max]="today" (change)="onTo($event)" />
+          </div>
+        }
+      </div>
+    }
   </section>
 
   @if (error()) {
-    <p class="auth-error report__error" role="alert">{{ error() }}</p>
+    <p class="auth-error report__error" role="alert" animate.enter="fade-enter">{{ error() }}</p>
   }
 
   @if (loading()) {

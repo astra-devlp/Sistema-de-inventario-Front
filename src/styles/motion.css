@@ -1,0 +1,96 @@
+/*
+ * Animaciones sutiles de entrada y salida (`animate.enter` / `animate.leave`). Solo explican un cambio: nada se mueve
+ * solo ni rebota. Con «reducir movimiento» en el sistema, no hay ninguna.
+ */
+.sidebar__reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.sidebar__reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.reveal-enter {
+  animation: reveal 0.2s var(--ease);
+}
+
+.reveal-leave {
+  animation: reveal 0.18s var(--ease) reverse forwards;
+}
+
+.dropdown-leave.topbar__dropdown {
+  animation: drop-out 0.15s var(--ease) forwards;
+}
+
+.fade-enter {
+  animation: fade 0.2s var(--ease);
+}
+
+.fade-leave,
+.acc-toast.fade-leave {
+  animation: fade 0.15s var(--ease) reverse forwards;
+}
+
+/* Reportes: los filtros entran desde un lado y los resultados aparecen. */
+.report__filters .filter-row {
+  animation: slide-in 0.24s var(--ease);
+}
+
+.report__block {
+  animation: fade 0.15s var(--ease);
+}
+
+.btn:not(:disabled):active,
+.segmented__item:active {
+  transform: scale(0.98);
+}
+
+@keyframes reveal {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes drop-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-enter,
+  .reveal-leave,
+  .dropdown-leave.topbar__dropdown,
+  .fade-enter,
+  .fade-leave,
+  .acc-toast.fade-leave,
+  .report__filters .filter-row,
+  .report__block {
+    animation: none;
+  }
+
+  .segmented__thumb {
+    transition: none;
+  }
+}

@@ -1,10 +1,10 @@
 <app-page-header title="Pedidos" subtitle="Qué pedir a cada proveedor según el stock mínimo y lo que se está vendiendo." />
 
 @if (error()) {
-  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
+  <p class="auth-error mb-4" role="alert" animate.enter="fade-enter" animate.leave="fade-leave">{{ error() }}</p>
 }
 @if (notice()) {
-  <p class="acc-toast mb-4" role="status">{{ notice() }}</p>
+  <p class="acc-toast mb-4" role="status" animate.leave="fade-leave">{{ notice() }}</p>
 }
 
 <section class="card mb-4">
@@ -83,7 +83,7 @@
         </thead>
         <tbody>
           @for (row of group.rows; track row.productId) {
-            <tr>
+            <tr animate.leave="fade-leave">
               <td class="order-table__name">{{ row.name }} <span class="text-muted">{{ row.unit }}</span></td>
               <td class="col-num" data-label="Hay">{{ row.suggestion ? formatQuantity(row.suggestion.stock) : '—' }}</td>
               <td class="col-num" data-label="Mínimo">{{ row.suggestion ? formatQuantity(row.suggestion.minimum) : '—' }}</td>

@@ -74,7 +74,7 @@
           </button>
 
           @if (userMenuOpen()) {
-            <div class="topbar__dropdown" role="menu">
+            <div class="topbar__dropdown" role="menu" animate.leave="dropdown-leave">
               <button type="button" class="topbar__dropdown-item" role="menuitem" (click)="goTo('/cuenta')">
                 <app-icon name="user" />
                 Cuenta
@@ -135,19 +135,21 @@
           </button>
 
           @if (isExpanded(group.id) || collapsed()) {
-            <div class="sidebar__submenu">
-              @for (item of group.items; track item.path) {
-                <a
-                  class="sidebar__link"
-                  [routerLink]="item.path"
-                  routerLinkActive="active"
-                  [title]="item.label"
-                  (click)="closeDrawer()"
-                >
-                  <app-icon [name]="item.icon" />
-                  <span class="sidebar__label">{{ item.label }}</span>
-                </a>
-              }
+            <div class="sidebar__reveal" animate.enter="reveal-enter" animate.leave="reveal-leave">
+              <div class="sidebar__submenu">
+                @for (item of group.items; track item.path) {
+                  <a
+                    class="sidebar__link"
+                    [routerLink]="item.path"
+                    routerLinkActive="active"
+                    [title]="item.label"
+                    (click)="closeDrawer()"
+                  >
+                    <app-icon [name]="item.icon" />
+                    <span class="sidebar__label">{{ item.label }}</span>
+                  </a>
+                }
+              </div>
             </div>
           }
         }
