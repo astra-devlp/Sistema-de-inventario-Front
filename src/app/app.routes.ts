@@ -97,6 +97,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/users/users.routes').then((m) => m.USERS_ROUTES),
       },
       {
+        path: 'datos',
+        canActivate: [roleGuard(COMPANY_ADMIN_ROLE)],
+        loadComponent: () => import('./features/data-export/data-export-page').then((m) => m.DataExportPage),
+      },
+      {
         path: 'cuenta',
         loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),
       },

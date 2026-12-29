@@ -1,0 +1,37 @@
+<app-page-header title="Tus datos" subtitle="Una copia de lo que tu empresa tiene registrado, para guardarla o llevártela." />
+
+<div class="export">
+  @if (error()) {
+    <p class="auth-error mb-4" role="alert" animate.enter="fade-enter" animate.leave="fade-leave">{{ error() }}</p>
+  }
+  @if (done()) {
+    <p class="acc-toast mb-4" role="status" animate.leave="fade-leave">{{ done() }}</p>
+  }
+
+  <section class="card">
+    <fieldset class="export__list" [disabled]="downloading()">
+      <legend class="sr-only">Qué incluir</legend>
+      @for (folder of folders; track folder.key) {
+        <label class="export__row">
+          <input type="checkbox" [checked]="selected().includes(folder.key)" (change)="toggle(folder.key)" />
+          <span class="export__what">
+            <span class="export__title">{{ folder.title }} <code>{{ folder.key }}/</code></span>
+            <span class="export__detail">{{ folder.detail }}</span>
+          </span>
+          <span class="export__count">{{ rowsOf(folder.key) }}</span>
+        </label>
+      }
+    </fieldset>
+    <div class="export__footer">
+      <p class="export__summary" aria-live="polite">{{ summary() }}</p>
+      <button type="button" class="btn btn--primary" [disabled]="downloading() || selected().length === 0" (click)="download()">
+        {{ downloading() ? 'Preparando…' : 'Descargar ZIP' }}
+      </button>
+    </div>
+  </section>
+
+  <p class="hint export__note">
+    El ZIP trae un archivo CSV por tabla, que se abre con Excel. No incluye contraseñas ni las claves de la DIAN. Tiene
+    datos personales de tus clientes y usuarios. Cada descarga queda registrada en la bitácora.
+  </p>
+</div>

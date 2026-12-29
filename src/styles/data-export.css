@@ -1,0 +1,97 @@
+/* Tus datos: la lista es el índice de las carpetas del ZIP. */
+.export {
+  max-width: 760px;
+}
+
+.export__list {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.export__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.export__row:hover {
+  background: var(--surface-alt);
+}
+
+.export__row input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+.export__what {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.export__title {
+  font-weight: 500;
+}
+
+.export__title code {
+  margin-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.export__detail,
+.export__count {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.export__count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.export__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.export__summary {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.export__note {
+  margin-top: var(--space-4);
+}
+
+@media (max-width: 520px) {
+  .export__row {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: var(--space-4);
+  }
+
+  .export__count {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .export__footer .btn {
+    width: 100%;
+  }
+}

@@ -19,7 +19,7 @@ describe('menú por rol', () => {
   });
 
   it('el Administrador de la empresa ve Productos, Informe diario, Clientes, Sedes y Usuarios', () => {
-    expect(ids('Administrador')).toEqual(['dashboard', 'sales', 'shift', 'products', 'stock', 'purchases', 'orders', 'customers', 'reports', 'business', 'locations', 'users']);
+    expect(ids('Administrador')).toEqual(['dashboard', 'sales', 'shift', 'products', 'stock', 'purchases', 'orders', 'customers', 'reports', 'business', 'locations', 'users', 'data-export']);
   });
 
   it('el Supervisor ve el Informe diario pero no Usuarios ni Plataforma', () => {
@@ -54,7 +54,7 @@ describe('enlaces del menú', () => {
   });
 
   it('las rutas de negocio y de plataforma están protegidas por rol', () => {
-    for (const path of ['plataforma', 'venta', 'dashboard', 'productos', 'stock', 'compras', 'pedidos', 'turno', 'informes', 'reportes', 'clientes', 'sedes', 'usuarios']) {
+    for (const path of ['plataforma', 'venta', 'dashboard', 'productos', 'stock', 'compras', 'pedidos', 'turno', 'informes', 'reportes', 'clientes', 'sedes', 'usuarios', 'datos']) {
       const route = layout?.children?.find((child) => child.path === path);
       expect(route?.canActivate?.length, `${path} sin guard de rol`).toBeGreaterThan(0);
     }
