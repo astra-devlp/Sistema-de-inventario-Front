@@ -1,0 +1,252 @@
+<app-page-header title="Reportes" subtitle="Qué deja ganancia, a qué horas se vende y qué mercancía está quieta." />
+
+@if (loadingLocations()) {
+  <p class="text-muted">Cargando…</p>
+} @else if (withoutLocation()) {
+  <p class="auth-error" role="status">{{ noLocationMessage }}</p>
+} @else {
+  <div class="report__tabs">
+    <button type="button" class="btn" [class.btn--primary]="tab() === 'ganancia'" [class.btn--outline]="tab() !== 'ganancia'" (click)="setTab('ganancia')">Ganancia</button>
+    <button type="button" class="btn" [class.btn--primary]="tab() === 'horas'" [class.btn--outline]="tab() !== 'horas'" (click)="setTab('horas')">Horas y días</button>
+    <button type="button" class="btn" [class.btn--primary]="tab() === 'quietos'" [class.btn--outline]="tab() !== 'quietos'" (click)="setTab('quietos')">Productos quietos</button>
+  </div>
+
+  <section class="card report__filters">
+    <div class="form-grid">
+      <div class="field">
+        <label class="label" for="br-location">Sede</label>
+        <select id="br-location" class="select" (change)="onLocation($event)">
+          <option value="" [selected]="locationId() === null">Todas las sedes</option>
+          @for (location of options(); track location.id) {
+            <option [value]="location.id" [selected]="location.id === locationId()">
+              {{ location.name }}{{ location.is_active ? '' : ' (inactiva)' }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (tab() === 'quietos') {
+        <div class="field">
+          <label class="label" for="br-days">Sin ventas hace</label>
+          <select id="br-days" class="select" (change)="onDays($event)">
+            @for (option of idleDays; track option) {
+              <option [value]="option" [selected]="option === days()">{{ option }} días o más</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="field">
+          <label class="label" for="br-from">Desde</label>
+          <input id="br-from" class="input" type="date" [value]="from()" [max]="today" (change)="onFrom($event)" />
+        </div>
+        <div class="field">
+          <label class="label" for="br-to">Hasta</label>
+          <input id="br-to" class="input" type="date" [value]="to()" [max]="today" (change)="onTo($event)" />
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="auth-error report__error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="text-muted">Cargando reporte…</p>
+  } @else {
+    @if (hasData()) {
+      <div class="report__tabs">
+        <button type="button" class="btn btn--outline" (click)="exportCsv()">Exportar a Excel</button>
+      </div>
+    }
+
+    @if (tab() === 'ganancia' && profit(); as r) {
+      <section class="card report__block">
+        <dl class="business-profile">
+          <div class="business-profile__item">
+            <dt>Ventas sin IVA</dt>
+            <dd>{{ formatCop(r.total.revenue) }}</dd>
+          </div>
+          <div class="business-profile__item">
+            <dt>Costo</dt>
+            <dd>{{ formatCop(r.total.cost) }}</dd>
+          </div>
+          <div class="business-profile__item">
+            <dt>Ganancia</dt>
+            <dd>{{ formatCop(r.total.profit) }}</dd>
+          </div>
+          <div class="business-profile__item">
+            <dt>Margen</dt>
+            <dd>{{ formatMargin(r.total.margin) }}</dd>
+          </div>
+        </dl>
+        @if (r.total.revenue_without_cost !== '0.00') {
+          <p class="hint report__note">
+            {{ formatCop(r.total.revenue_without_cost) }} en ventas de productos sin costo no entran en la ganancia ni en
+            el margen.
+          </p>
+        }
+      </section>
+
+      @if (r.products.length === 0) {
+        <p class="hint">No hubo ventas en estas fechas.</p>
+      } @else {
+        <section class="card report__block">
+          <div class="toolbar">
+            <h2 class="acc-panel__title">Por producto</h2>
+            <label class="label" for="br-order">Ordenar por</label>
+            <select id="br-order" class="select report__order" (change)="onOrder($event)">
+              <option value="ganancia" [selected]="order() === 'ganancia'">Mayor ganancia</option>
+              <option value="vendidos" [selected]="order() === 'vendidos'">Más vendidos</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table class="table report__table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th class="report__num">Cantidad</th>
+                  <th class="report__num">Ventas sin IVA</th>
+                  <th class="report__num">Costo</th>
+                  <th class="report__num">Ganancia</th>
+                  <th class="report__num">Margen</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of products(); track item.id) {
+                  <tr>
+                    <th scope="row">{{ item.name }} <span class="text-muted">{{ item.sku }}</span></th>
+                    <td>{{ item.category }}</td>
+                    <td class="report__num">{{ formatQuantity(item.quantity) }}</td>
+                    <td class="report__num">{{ formatCop(item.revenue) }}</td>
+                    <td class="report__num">{{ formatCop(item.cost) }}</td>
+                    <td class="report__num">{{ formatCop(item.profit) }}</td>
+                    <td class="report__num">{{ formatMargin(item.margin) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        @for (group of [{ title: 'Por categoría', rows: r.categories }, { title: 'Por sede', rows: r.locations }]; track group.title) {
+          <section class="card report__block">
+            <div class="toolbar"><h2 class="acc-panel__title">{{ group.title }}</h2></div>
+            <div class="table-wrap">
+              <table class="table report__table">
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th class="report__num">Ventas sin IVA</th>
+                    <th class="report__num">Costo</th>
+                    <th class="report__num">Ganancia</th>
+                    <th class="report__num">Margen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of group.rows; track item.id) {
+                    <tr>
+                      <th scope="row">{{ item.name }}</th>
+                      <td class="report__num">{{ formatCop(item.revenue) }}</td>
+                      <td class="report__num">{{ formatCop(item.cost) }}</td>
+                      <td class="report__num">{{ formatCop(item.profit) }}</td>
+                      <td class="report__num">{{ formatMargin(item.margin) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      }
+    }
+
+    @if (tab() === 'horas' && patterns(); as p) {
+      @if (hours().length === 0) {
+        <p class="hint">No hubo ventas en estas fechas.</p>
+      } @else {
+        <section class="card report__block">
+          <div class="toolbar"><h2 class="acc-panel__title">Por día de la semana</h2></div>
+          <div class="table-wrap">
+            <table class="table report__table">
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th class="report__num">Ventas</th>
+                  <th class="report__num">Total con IVA</th>
+                  <th class="report__bar-col"><span class="sr-only">Comparación</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of p.weekdays; track item.bucket) {
+                  <tr>
+                    <th scope="row">{{ weekdayLabel(item.bucket) }}</th>
+                    <td class="report__num">{{ item.count }}</td>
+                    <td class="report__num">{{ formatCop(item.total) }}</td>
+                    <td><div class="report__bar" [style.width.%]="barWidth(item, p.weekdays)"></div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card report__block">
+          <div class="toolbar"><h2 class="acc-panel__title">Por hora</h2></div>
+          <div class="table-wrap">
+            <table class="table report__table">
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th class="report__num">Ventas</th>
+                  <th class="report__num">Total con IVA</th>
+                  <th class="report__bar-col"><span class="sr-only">Comparación</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of hours(); track item.bucket) {
+                  <tr>
+                    <th scope="row">{{ hourLabel(item.bucket) }}</th>
+                    <td class="report__num">{{ item.count }}</td>
+                    <td class="report__num">{{ formatCop(item.total) }}</td>
+                    <td><div class="report__bar" [style.width.%]="barWidth(item, hours())"></div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+
+    @if (tab() === 'quietos' && idle(); as list) {
+      @if (list.length === 0) {
+        <p class="hint">No hay productos con existencias sin vender en ese tiempo.</p>
+      } @else {
+        <section class="card report__block">
+          <div class="table-wrap">
+            <table class="table report__table">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="report__num">Existencias</th>
+                  <th class="report__num">Valor al costo</th>
+                  <th>Última venta</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of list; track item.id) {
+                  <tr>
+                    <th scope="row">{{ item.name }} <span class="text-muted">{{ item.sku }}</span></th>
+                    <td class="report__num">{{ formatQuantity(item.stock) }}</td>
+                    <td class="report__num">{{ formatCop(item.value) }}</td>
+                    <td>{{ item.last_sale ?? 'Sin ventas' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    }
+  }
+}

@@ -10,3 +10,12 @@ export const REPORTS_NAV: NavGroup = {
   items: [],
   roles: [...STAFF_ROLES],
 };
+
+export const BUSINESS_REPORTS_NAV: NavGroup = {
+  id: 'business',
+  label: 'Reportes',
+  icon: 'dollar',
+  path: '/reportes',
+  items: [],
+  roles: [...STAFF_ROLES],
+};

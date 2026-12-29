@@ -72,6 +72,11 @@ export const routes: Routes = [
         loadChildren: () => import('./features/reports/reports.routes').then((m) => m.REPORTS_ROUTES),
       },
       {
+        path: 'reportes',
+        canActivate: [roleGuard(...STAFF_ROLES)],
+        loadComponent: () => import('./features/reports/pages/business/business-page').then((m) => m.BusinessPage),
+      },
+      {
         path: 'clientes',
         canActivate: [roleGuard(...TILL_ROLES)],
         loadChildren: () => import('./features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),

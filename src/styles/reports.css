@@ -71,3 +71,25 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.report__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.report__order {
+  width: auto;
+}
+
+.report__bar-col {
+  width: 30%;
+}
+
+.report__bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.35;
+}
