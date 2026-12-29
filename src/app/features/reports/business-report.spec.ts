@@ -8,6 +8,8 @@ import {
   orderProducts,
   profitCsv,
   rangeError,
+  costedRevenue,
+  lacksCost,
 } from './business-report';
 
 function product(overrides: Partial<ProductProfit>): ProductProfit {
@@ -63,5 +65,27 @@ describe('reportes del negocio', () => {
   it('el CSV de productos quietos dice cuando nunca se vendió', () => {
     const csv = idleCsv([{ id: 1, name: 'Sal', sku: 'S', stock: '3.000', value: null, last_sale: null }]);
     expect(csv.split('\r\n')[1]).toBe('"S";"Sal";3,000;;"Sin ventas"');
+  });
+});
+
+describe('cuenta de la ganancia', () => {
+  const figures = {
+    quantity: '11.000',
+    revenue: '35000.00',
+    cost: '10000.00',
+    profit: '5000.00',
+    margin: '33.3',
+    revenue_without_cost: '20000.00',
+  };
+
+  it('las ventas con costo menos el costo dan la ganancia', () => {
+    expect(costedRevenue(figures)).toBe('15000.00');
+    expect(costedRevenue({ ...figures, revenue: '-500.50', revenue_without_cost: '0.00' })).toBe('-500.50');
+  });
+
+  it('sin costo no se muestra un cero', () => {
+    expect(lacksCost({ ...figures, cost: '0.00', profit: '0.00', margin: null })).toBe(true);
+    expect(lacksCost(figures)).toBe(false);
+    expect(lacksCost({ ...figures, cost: '-100.00', profit: '-50.00', margin: null })).toBe(false);
   });
 });

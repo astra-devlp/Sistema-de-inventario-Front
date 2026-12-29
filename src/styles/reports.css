@@ -49,7 +49,8 @@
   white-space: nowrap;
 }
 
-.report__num {
+/* Con `.table` delante: si no, `.table td` gana y los números quedan a la izquierda. */
+.table .report__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -72,11 +73,122 @@
   white-space: nowrap;
 }
 
-.report__tabs {
+.report__bar-top {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.segmented {
+  display: flex;
+  max-width: 100%;
+  padding: var(--space-1);
+  gap: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+}
+
+.segmented__item {
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.segmented__item[aria-pressed='true'] {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .segmented__item {
+    min-height: 44px;
+  }
+}
+
+/* Filtros en una sola fila cuando caben. */
+.filter-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+/* El nombre de cada fila es un dato, no un encabezado de columna. */
+.report__table tbody th {
+  position: static;
+  background: transparent;
+  color: var(--text);
+  font-size: inherit;
+}
+
+/* La cuenta completa: ventas con costo − costo = ganancia. */
+.profit-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-5);
+}
+
+.profit-sum dt {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.profit-sum dd {
+  margin: var(--space-1) 0 0;
+  font-size: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.profit-sum__sign {
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.profit-sum__term--result dd {
+  font-size: 28px;
+  line-height: 1.1;
+  color: var(--accent);
+}
+
+.profit-sum__margin {
+  margin-left: auto;
+  text-align: right;
+}
+
+.report__block > .profit-sum + .hint {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .profit-sum {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+
+  .profit-sum__sign {
+    display: none;
+  }
+
+  .profit-sum__margin {
+    margin-left: 0;
+    text-align: left;
+  }
 }
 
 .report__order {
@@ -97,6 +209,72 @@
 /* Pedidos a proveedores */
 .order-qty {
   width: 7rem;
+}
+
+/* En el celular cada producto es una ficha: «Pedir» no puede quedar fuera de la pantalla. */
+@media (max-width: 720px) {
+  .table.order-table {
+    min-width: 0;
+    display: block;
+  }
+
+  .order-table thead {
+    display: none;
+  }
+
+  .order-table tbody {
+    display: block;
+  }
+
+  .order-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .order-table tbody td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .order-table tbody td.col-num {
+    text-align: left;
+  }
+
+  .order-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .order-table .order-table__name {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    align-self: center;
+    font-weight: 500;
+  }
+
+  .order-table .order-table__remove {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .order-table .order-table__qty,
+  .order-table .order-table__supplier {
+    grid-column: span 2;
+  }
+
+  .order-table__qty .order-qty,
+  .order-table__supplier .select {
+    width: 100%;
+  }
 }
 
 .order-actions {

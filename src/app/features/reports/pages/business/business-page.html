@@ -5,14 +5,19 @@
 } @else if (withoutLocation()) {
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
 } @else {
-  <div class="report__tabs">
-    <button type="button" class="btn" [class.btn--primary]="tab() === 'ganancia'" [class.btn--outline]="tab() !== 'ganancia'" (click)="setTab('ganancia')">Ganancia</button>
-    <button type="button" class="btn" [class.btn--primary]="tab() === 'horas'" [class.btn--outline]="tab() !== 'horas'" (click)="setTab('horas')">Horas y días</button>
-    <button type="button" class="btn" [class.btn--primary]="tab() === 'quietos'" [class.btn--outline]="tab() !== 'quietos'" (click)="setTab('quietos')">Productos quietos</button>
+  <div class="report__bar-top">
+    <div class="segmented" role="group" aria-label="Reporte">
+      <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'ganancia'" (click)="setTab('ganancia')">Ganancia</button>
+      <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'horas'" (click)="setTab('horas')">Horas y días</button>
+      <button type="button" class="segmented__item" [attr.aria-pressed]="tab() === 'quietos'" (click)="setTab('quietos')">Productos quietos</button>
+    </div>
+    @if (!loading() && hasData()) {
+      <button type="button" class="btn btn--outline" (click)="exportCsv()">Exportar a Excel</button>
+    }
   </div>
 
   <section class="card report__filters">
-    <div class="form-grid">
+    <div class="filter-row">
       <div class="field">
         <label class="label" for="br-location">Sede</label>
         <select id="br-location" class="select" (change)="onLocation($event)">
@@ -53,43 +58,41 @@
   @if (loading()) {
     <p class="text-muted">Cargando reporte…</p>
   } @else {
-    @if (hasData()) {
-      <div class="report__tabs">
-        <button type="button" class="btn btn--outline" (click)="exportCsv()">Exportar a Excel</button>
-      </div>
-    }
-
     @if (tab() === 'ganancia' && profit(); as r) {
-      <section class="card report__block">
-        <dl class="business-profile">
-          <div class="business-profile__item">
-            <dt>Ventas sin IVA</dt>
-            <dd>{{ formatCop(r.total.revenue) }}</dd>
-          </div>
-          <div class="business-profile__item">
-            <dt>Costo</dt>
-            <dd>{{ formatCop(r.total.cost) }}</dd>
-          </div>
-          <div class="business-profile__item">
-            <dt>Ganancia</dt>
-            <dd>{{ formatCop(r.total.profit) }}</dd>
-          </div>
-          <div class="business-profile__item">
-            <dt>Margen</dt>
-            <dd>{{ formatMargin(r.total.margin) }}</dd>
-          </div>
-        </dl>
-        @if (r.total.revenue_without_cost !== '0.00') {
-          <p class="hint report__note">
-            {{ formatCop(r.total.revenue_without_cost) }} en ventas de productos sin costo no entran en la ganancia ni en
-            el margen.
-          </p>
-        }
-      </section>
-
       @if (r.products.length === 0) {
-        <p class="hint">No hubo ventas en estas fechas.</p>
+        <section class="card report__block">
+          <div class="empty-state"><p class="empty-state__title">No hubo ventas en estas fechas</p></div>
+        </section>
       } @else {
+        <section class="card report__block">
+          <dl class="profit-sum">
+            <div class="profit-sum__term">
+              <dt>Ventas con costo, sin IVA</dt>
+              <dd>{{ formatCop(costedRevenue(r.total)) }}</dd>
+            </div>
+            <span class="profit-sum__sign" aria-hidden="true">−</span>
+            <div class="profit-sum__term">
+              <dt>Costo</dt>
+              <dd>{{ formatCop(r.total.cost) }}</dd>
+            </div>
+            <span class="profit-sum__sign" aria-hidden="true">=</span>
+            <div class="profit-sum__term profit-sum__term--result">
+              <dt>Ganancia</dt>
+              <dd>{{ lacksCost(r.total) ? '—' : formatCop(r.total.profit) }}</dd>
+            </div>
+            <div class="profit-sum__term profit-sum__margin">
+              <dt>Margen</dt>
+              <dd>{{ formatMargin(r.total.margin) }}</dd>
+            </div>
+          </dl>
+          @if (r.total.revenue_without_cost !== '0.00') {
+            <p class="hint">
+              Vendiste {{ formatCop(r.total.revenue) }} sin IVA; {{ formatCop(r.total.revenue_without_cost) }} son de
+              productos sin costo y no entran en esta cuenta.
+            </p>
+          }
+        </section>
+
         <section class="card report__block">
           <div class="toolbar">
             <h2 class="acc-panel__title">Por producto</h2>
@@ -115,12 +118,12 @@
               <tbody>
                 @for (item of products(); track item.id) {
                   <tr>
-                    <th scope="row">{{ item.name }} <span class="text-muted">{{ item.sku }}</span></th>
+                    <th scope="row">{{ item.name }}<span class="table__secondary">{{ item.sku }}</span></th>
                     <td>{{ item.category }}</td>
                     <td class="report__num">{{ formatQuantity(item.quantity) }}</td>
                     <td class="report__num">{{ formatCop(item.revenue) }}</td>
-                    <td class="report__num">{{ formatCop(item.cost) }}</td>
-                    <td class="report__num">{{ formatCop(item.profit) }}</td>
+                    <td class="report__num">{{ lacksCost(item) ? '—' : formatCop(item.cost) }}</td>
+                    <td class="report__num">{{ lacksCost(item) ? '—' : formatCop(item.profit) }}</td>
                     <td class="report__num">{{ formatMargin(item.margin) }}</td>
                   </tr>
                 }
@@ -148,8 +151,8 @@
                     <tr>
                       <th scope="row">{{ item.name }}</th>
                       <td class="report__num">{{ formatCop(item.revenue) }}</td>
-                      <td class="report__num">{{ formatCop(item.cost) }}</td>
-                      <td class="report__num">{{ formatCop(item.profit) }}</td>
+                      <td class="report__num">{{ lacksCost(item) ? '—' : formatCop(item.cost) }}</td>
+                      <td class="report__num">{{ lacksCost(item) ? '—' : formatCop(item.profit) }}</td>
                       <td class="report__num">{{ formatMargin(item.margin) }}</td>
                     </tr>
                   }
@@ -163,7 +166,9 @@
 
     @if (tab() === 'horas' && patterns(); as p) {
       @if (hours().length === 0) {
-        <p class="hint">No hubo ventas en estas fechas.</p>
+        <section class="card report__block">
+          <div class="empty-state"><p class="empty-state__title">No hubo ventas en estas fechas</p></div>
+        </section>
       } @else {
         <section class="card report__block">
           <div class="toolbar"><h2 class="acc-panel__title">Por día de la semana</h2></div>
@@ -220,7 +225,9 @@
 
     @if (tab() === 'quietos' && idle(); as list) {
       @if (list.length === 0) {
-        <p class="hint">No hay productos con existencias sin vender en ese tiempo.</p>
+        <section class="card report__block">
+          <div class="empty-state"><p class="empty-state__title">No hay productos con existencias sin vender en ese tiempo</p></div>
+        </section>
       } @else {
         <section class="card report__block">
           <div class="table-wrap">
@@ -236,7 +243,7 @@
               <tbody>
                 @for (item of list; track item.id) {
                   <tr>
-                    <th scope="row">{{ item.name }} <span class="text-muted">{{ item.sku }}</span></th>
+                    <th scope="row">{{ item.name }}<span class="table__secondary">{{ item.sku }}</span></th>
                     <td class="report__num">{{ formatQuantity(item.stock) }}</td>
                     <td class="report__num">{{ formatCop(item.value) }}</td>
                     <td>{{ item.last_sale ?? 'Sin ventas' }}</td>

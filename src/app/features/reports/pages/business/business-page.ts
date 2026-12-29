@@ -15,11 +15,13 @@ import {
   SalesPatterns,
   activeHours,
   barWidth,
+  costedRevenue,
   daysBefore,
   formatMargin,
   formatQuantity,
   hourLabel,
   idleCsv,
+  lacksCost,
   orderProducts,
   patternsCsv,
   profitCsv,
@@ -49,6 +51,8 @@ export class BusinessPage {
   protected readonly weekdayLabel = weekdayLabel;
   protected readonly hourLabel = hourLabel;
   protected readonly barWidth = barWidth;
+  protected readonly costedRevenue = costedRevenue;
+  protected readonly lacksCost = lacksCost;
   protected readonly noLocationMessage = NO_LOCATION_MESSAGE;
   protected readonly idleDays = IDLE_DAYS;
 

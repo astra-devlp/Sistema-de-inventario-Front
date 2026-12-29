@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { Location } from '@features/locations/location.model';
 import { LocationsApi } from '@features/locations/locations.api';
@@ -36,7 +37,7 @@ interface ReceiveDraft {
 /** Pedido sugerido por proveedor, pedidos pendientes y su recepción como compra. */
 @Component({
   selector: 'app-orders-page',
-  imports: [PageHeader, DatePipe, Icon],
+  imports: [PageHeader, DatePipe, Icon, RouterLink],
   templateUrl: './orders-page.html',
 })
 export class OrdersPage {
@@ -223,7 +224,7 @@ export class OrdersPage {
     this.purchasesApi.receive(result.supplierId, { ...result.payload, request_id: request.id }).subscribe({
       next: (order) => {
         this.receiving.set(null);
-        this.done(`La compra entró al stock de ${order.location_name}: ${order.lines.length} producto(s).`);
+        this.done(`La compra entró al stock de ${order.location_name}: ${order.lines.length} ${order.lines.length === 1 ? 'producto' : 'productos'}.`);
         this.load();
       },
       error: (err: unknown) => this.fail(err, 'No se pudo recibir el pedido'),

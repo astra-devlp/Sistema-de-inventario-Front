@@ -95,6 +95,25 @@ export function formatMargin(value: string | null): string {
   return value === null ? '—' : `${value.replace('.', ',')} %`;
 }
 
+/** Centavos de un monto con signo (`"-1500.50"`), sin pasar por `number`. */
+function cents(value: string): bigint {
+  const [int, frac = ''] = value.replace('-', '').split('.');
+  const amount = BigInt(int) * 100n + BigInt(frac.padEnd(2, '0').slice(0, 2));
+  return value.startsWith('-') ? -amount : amount;
+}
+
+/** La parte de las ventas que sí tiene costo: la que entra en `ganancia = ventas − costo`. */
+export function costedRevenue(figures: ProfitFigures): string {
+  const amount = cents(figures.revenue) - cents(figures.revenue_without_cost);
+  const absolute = amount < 0n ? -amount : amount;
+  return `${amount < 0n ? '-' : ''}${absolute / 100n}.${String(absolute % 100n).padStart(2, '0')}`;
+}
+
+/** `true` si nada de la fila tenía costo: un `$ 0` de costo o ganancia sería falso. */
+export function lacksCost(figures: ProfitFigures): boolean {
+  return figures.margin === null && cents(figures.cost) === 0n && cents(figures.profit) === 0n;
+}
+
 export function orderProducts(products: ProductProfit[], order: ProductOrder): ProductProfit[] {
   const key = order === 'vendidos' ? 'quantity' : 'profit';
   return [...products].sort((a, b) => Number(b[key]) - Number(a[key]) || a.name.localeCompare(b.name, 'es'));
