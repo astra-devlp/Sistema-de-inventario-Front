@@ -9,3 +9,12 @@ export const PURCHASES_NAV: NavGroup = {
   items: [],
   roles: [...STOCK_KEEPER_ROLES],
 };
+
+export const ORDERS_NAV: NavGroup = {
+  id: 'orders',
+  label: 'Pedidos',
+  icon: 'cart',
+  path: '/pedidos',
+  items: [],
+  roles: [...STOCK_KEEPER_ROLES],
+};

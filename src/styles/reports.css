@@ -93,3 +93,72 @@
   background: currentColor;
   opacity: 0.35;
 }
+
+/* Pedidos a proveedores */
+.order-qty {
+  width: 7rem;
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.order-receive {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+@media (max-width: 860px) {
+  .order-receive {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .order-receive > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.order-print {
+  display: none;
+}
+
+/* sales.css oculta todo al imprimir; aquí se deja ver solo la hoja del pedido. */
+@media print {
+  /* Lo demás no ocupa espacio: sin esto salían hojas en blanco. */
+  body:has(.order-print) *:not(:has(.order-print)):not(.order-print):not(.order-print *) {
+    display: none !important;
+  }
+
+  .order-print,
+  .order-print * {
+    visibility: visible !important;
+  }
+
+  .order-print {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 10mm;
+    color: #000;
+  }
+
+  .order-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .order-print th,
+  .order-print td {
+    border-bottom: 1px solid #999;
+    padding: 2mm;
+    text-align: left;
+  }
+}

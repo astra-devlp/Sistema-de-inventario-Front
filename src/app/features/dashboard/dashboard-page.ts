@@ -1,7 +1,10 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
+import { formatQuantity } from '@features/stock/quantity';
+import { StockAlert } from '@features/stock/stock.model';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { DashboardApi } from './dashboard.api';
 import { weekChartRows } from './dashboard-rules';
@@ -9,13 +12,15 @@ import { DashboardSnapshot } from './dashboard.model';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [PageHeader, DecimalPipe],
+  imports: [PageHeader, DecimalPipe, RouterLink],
   templateUrl: './dashboard-page.html',
 })
 export class DashboardPage {
   private readonly api = inject(DashboardApi);
 
   protected readonly formatCop = formatCop;
+  protected readonly formatQuantity = formatQuantity;
+  protected readonly lowStock = signal<StockAlert[]>([]);
   protected readonly loading = signal(true);
   protected readonly data = signal<DashboardSnapshot | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -27,6 +32,8 @@ export class DashboardPage {
   protected readonly hasPrevious = computed(() => this.weekRows().some((row) => row.previousHeight !== null));
 
   constructor() {
+    // Es un aviso: si falla, el dashboard sigue sin él.
+    this.api.lowStock().subscribe({ next: (rows) => this.lowStock.set(rows), error: () => this.lowStock.set([]) });
     this.api.snapshot().subscribe({
       next: (data) => {
         this.data.set(data);

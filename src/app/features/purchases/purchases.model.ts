@@ -46,4 +46,6 @@ export interface PurchaseReceivePayload {
   location_id: number;
   invoice: string | null;
   items: PurchaseReceiveLinePayload[];
+  /** Pedido pendiente que llegó con esta compra. */
+  request_id?: number;
 }

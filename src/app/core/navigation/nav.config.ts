@@ -8,7 +8,7 @@ import {
   PLATFORM_UNITS_NAV,
 } from '@features/platform/platform.nav';
 import { PRODUCTS_NAV } from '@features/products/products.nav';
-import { PURCHASES_NAV } from '@features/purchases/purchases.nav';
+import { ORDERS_NAV, PURCHASES_NAV } from '@features/purchases/purchases.nav';
 import { BUSINESS_REPORTS_NAV, REPORTS_NAV } from '@features/reports/reports.nav';
 import { SALES_NAV } from '@features/sales/sales.nav';
 import { SHIFT_NAV } from '@features/cash-shift/shift.nav';
@@ -29,6 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { ...PRODUCTS_NAV, section: 'Inventario' },
   { ...STOCK_NAV, section: 'Inventario' },
   { ...PURCHASES_NAV, section: 'Inventario' },
+  { ...ORDERS_NAV, section: 'Inventario' },
   { ...CUSTOMERS_NAV, section: 'Empresa' },
   { ...REPORTS_NAV, section: 'Empresa' },
   { ...BUSINESS_REPORTS_NAV, section: 'Empresa' },

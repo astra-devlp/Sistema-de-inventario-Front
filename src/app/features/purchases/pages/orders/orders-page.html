@@ -1,0 +1,223 @@
+<app-page-header title="Pedidos" subtitle="Qué pedir a cada proveedor según el stock mínimo y lo que se está vendiendo." />
+
+@if (error()) {
+  <p class="auth-error" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="acc-toast" role="status">{{ notice() }}</p>
+}
+
+<section class="card mb-4">
+  <div class="card__body form-grid">
+    <div class="field">
+      <label class="label" for="so-location">Sede</label>
+      <select id="so-location" class="select" (change)="onFilter('locationId', $event)">
+        @for (location of locations(); track location.id) {
+          <option [value]="location.id" [selected]="location.id === locationId()">{{ location.name }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="so-weeks">Ritmo de ventas de</label>
+      <select id="so-weeks" class="select" (change)="onFilter('weeks', $event)">
+        @for (option of weekOptions; track option) {
+          <option [value]="option" [selected]="option === weeks()">las últimas {{ option }} semanas</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="so-days">Que alcance para</label>
+      <select id="so-days" class="select" (change)="onFilter('days', $event)">
+        @for (option of dayOptions; track option) {
+          <option [value]="option" [selected]="option === days()">{{ option }} días</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label class="label" for="so-add">Agregar otro producto</label>
+      <select id="so-add" class="select" (change)="addProduct($event)">
+        <option value="">Elige</option>
+        @for (product of addable(); track product.id) {
+          <option [value]="product.id">{{ product.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</section>
+
+@if (loading()) {
+  <p class="text-muted">Calculando…</p>
+} @else if (rows().length === 0) {
+  <section class="card mb-4">
+    <div class="empty-state"><p class="empty-state__title">No hace falta pedir nada en esta sede</p></div>
+  </section>
+}
+
+@for (group of groups(); track group.supplierId) {
+  <section class="card mb-4">
+    <header class="card__header">
+      <h2 class="card__title">{{ group.supplierId === null ? 'Sin proveedor: elige a quién pedirlo' : supplierName(group.supplierId) }}</h2>
+      @if (group.supplierId !== null) {
+        <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="save(group)">Guardar pedido</button>
+      }
+    </header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="col-num">Hay</th>
+            <th class="col-num">Mínimo</th>
+            <th class="col-num">Vendido</th>
+            <th class="col-num">Ya pedido</th>
+            <th>Pedir</th>
+            <th>Proveedor</th>
+            <th><span class="sr-only">Quitar</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of group.rows; track row.productId) {
+            <tr>
+              <td>{{ row.name }} <span class="text-muted">{{ row.unit }}</span></td>
+              <td class="col-num">{{ row.suggestion ? formatQuantity(row.suggestion.stock) : '—' }}</td>
+              <td class="col-num">{{ row.suggestion ? formatQuantity(row.suggestion.minimum) : '—' }}</td>
+              <td class="col-num">{{ row.suggestion ? formatQuantity(row.suggestion.sold) : '—' }}</td>
+              <td class="col-num">{{ row.suggestion ? formatQuantity(row.suggestion.pending) : '—' }}</td>
+              <td>
+                <input
+                  class="input order-qty"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [attr.aria-label]="'Cantidad a pedir de ' + row.name"
+                  [value]="row.quantity"
+                  (input)="patchRow(row.productId, { quantity: $any($event.target).value })"
+                />
+              </td>
+              <td>
+                <select
+                  class="select"
+                  [attr.aria-label]="'Proveedor de ' + row.name"
+                  (change)="patchRow(row.productId, { supplierId: +$any($event.target).value || null })"
+                >
+                  <option value="" [selected]="row.supplierId === null">Elige</option>
+                  @for (supplier of suppliers(); track supplier.id) {
+                    <option [value]="supplier.id" [selected]="supplier.id === row.supplierId">{{ supplier.name }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <button type="button" class="btn btn--icon btn--danger-hover" [attr.aria-label]="'Quitar ' + row.name" (click)="removeRow(row.productId)">
+                  <app-icon name="trash" />
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+<section class="card">
+  <header class="card__header">
+    <h2 class="card__title">Pedidos guardados</h2>
+  </header>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Proveedor</th>
+          <th>Sede</th>
+          <th class="col-num">Productos</th>
+          <th>Estado</th>
+          <th><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (request of requests(); track request.id) {
+          <tr>
+            <td class="text-muted">{{ request.created_at | date: 'dd/MM/yyyy HH:mm' : '-0500' }}</td>
+            <td>{{ request.supplier_name }}</td>
+            <td>{{ request.location_name }}</td>
+            <td class="col-num">{{ request.lines.length }}</td>
+            <td>{{ request.status === 'pendiente' ? 'Pendiente' : request.status === 'recibido' ? 'Recibido' : 'Cancelado' }}</td>
+            <td>
+              @if (request.status === 'pendiente') {
+                <div class="order-actions">
+                  <a class="btn btn--outline" [href]="whatsapp(request)" target="_blank" rel="noopener">WhatsApp</a>
+                  <button type="button" class="btn btn--outline" (click)="print(request)">PDF</button>
+                  <button type="button" class="btn btn--primary" (click)="openReceive(request)">Recibir</button>
+                  <button type="button" class="btn btn--ghost" [disabled]="saving()" (click)="cancel(request)">Cancelar</button>
+                </div>
+              }
+            </td>
+          </tr>
+          @if (receiving(); as draft) {
+            @if (draft.requestId === request.id && request.status === 'pendiente') {
+              <tr>
+                <td colspan="6">
+                  <form class="form-grid" (submit)="$event.preventDefault(); receive(request)">
+                    <p class="field field--full text-muted">
+                      Ajusta lo que llegó. Al recibir, entra al stock y el pedido se cierra: lo que no llegue no queda pendiente.
+                    </p>
+                    <div class="field field--full">
+                      @for (line of draft.lines; track line.key) {
+                        <div class="order-receive">
+                          <span>{{ line.name }}</span>
+                          <input class="input" type="text" inputmode="decimal" autocomplete="off" [attr.aria-label]="'Llegó de ' + line.name" [value]="line.quantity" (input)="patchReceive(line.key, { quantity: $any($event.target).value })" />
+                          <input class="input input--money" type="text" inputmode="decimal" autocomplete="off" placeholder="Costo unitario" [attr.aria-label]="'Costo unitario de ' + line.name" [value]="line.cost" (input)="patchReceive(line.key, { cost: $any($event.target).value })" />
+                          <button type="button" class="btn btn--icon btn--danger-hover" [attr.aria-label]="'No llegó ' + line.name" [disabled]="draft.lines.length === 1" (click)="removeReceive(line.key)">
+                            <app-icon name="trash" />
+                          </button>
+                        </div>
+                      }
+                    </div>
+                    <div class="field">
+                      <label class="label" for="so-invoice">Factura</label>
+                      <input id="so-invoice" class="input" autocomplete="off" [value]="draft.invoice" (input)="setInvoice($event)" />
+                    </div>
+                    <div class="field field--full order-actions">
+                      <button type="submit" class="btn btn--primary" [disabled]="saving()">Recibir en stock</button>
+                      <button type="button" class="btn btn--ghost" (click)="receiving.set(null)">Cerrar</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            }
+          }
+        } @empty {
+          <tr>
+            <td colspan="6">
+              <div class="empty-state"><p class="empty-state__title">Aún no hay pedidos</p></div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+@if (printing(); as request) {
+  <div class="order-print">
+    <h1>Pedido a {{ request.supplier_name }}</h1>
+    <p>{{ companyName() }} · Sede {{ request.location_name }} · {{ request.created_at | date: 'dd/MM/yyyy' : '-0500' }}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Cantidad</th>
+          <th>Producto</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of request.lines; track line.product_id) {
+          <tr>
+            <td>{{ formatQuantity(line.quantity) }}</td>
+            <td>{{ line.product_name }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

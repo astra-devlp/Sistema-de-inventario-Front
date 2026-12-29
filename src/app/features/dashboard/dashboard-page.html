@@ -4,6 +4,28 @@
   <p class="auth-error" role="alert">{{ error() }}</p>
 }
 
+@if (lowStock().length > 0) {
+  <section class="card mb-4" role="status">
+    <header class="card__header">
+      <h2 class="card__title">Stock en el mínimo o por debajo ({{ lowStock().length }})</h2>
+      <a class="btn btn--outline" routerLink="/pedidos">Ver pedido sugerido</a>
+    </header>
+    <div class="card__body">
+      <ul>
+        @for (alert of lowStock().slice(0, 5); track alert.product_id + '-' + alert.location_id) {
+          <li>
+            {{ alert.product_name }} · {{ alert.location_name }}: quedan {{ formatQuantity(alert.quantity) }} (mínimo
+            {{ formatQuantity(alert.min_quantity) }})
+          </li>
+        }
+      </ul>
+      @if (lowStock().length > 5) {
+        <p class="text-muted">Y {{ lowStock().length - 5 }} más en Stock.</p>
+      }
+    </div>
+  </section>
+}
+
 @if (loading()) {
   <section class="dash-stats" aria-busy="true" aria-label="Cargando ventas">
     @for (label of ['Hoy', 'Semana', 'Año']; track label) {
