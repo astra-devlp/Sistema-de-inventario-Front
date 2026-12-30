@@ -66,11 +66,16 @@
       </div>
     </div>
     <div class="field">
-      <label class="label" for="pf-price">Precio de venta <span class="required">*</span></label>
+      <label class="label" for="pf-price">Precio de venta sin IVA <span class="required">*</span></label>
       <div class="input-group">
         <span class="input-group__addon">$</span>
-        <input id="pf-price" class="input" type="text" inputmode="decimal" formControlName="sale_price" placeholder="0.00" />
+        <input id="pf-price" class="input" type="text" inputmode="decimal" formControlName="sale_price" placeholder="0.00" [readOnly]="includesTax()" aria-describedby="pf-price-hint" />
       </div>
+      <span class="hint" id="pf-price-hint">La caja le suma el IVA de la tarifa elegida.</span>
+      <label class="inline-flex items-center gap-2 text-body-sm mt-1">
+        <input type="checkbox" [checked]="includesTax()" (change)="setIncludesTax($any($event.target).checked)" />
+        Prefiero escribir el precio con IVA incluido
+      </label>
     </div>
     <div class="field">
       <label class="label" for="pf-tax">IVA</label>
@@ -82,8 +87,19 @@
       </select>
     </div>
     <div class="field">
-      <label class="label" for="pf-final">Precio con IVA</label>
-      <input id="pf-final" class="input" type="text" [value]="priceWithTax()" placeholder="Calculado automáticamente" disabled />
+      <label class="label" for="pf-final">Precio que se cobra (con IVA)</label>
+      @if (includesTax()) {
+        <div class="input-group">
+          <span class="input-group__addon">$</span>
+          <input id="pf-final" class="input" type="text" inputmode="decimal" [value]="finalInput()" (input)="onFinalInput($any($event.target).value)" placeholder="0.00" />
+        </div>
+        @if (finalMismatch(); as charged) {
+          <span class="hint hint--warning">Con esta tarifa el precio exacto no existe: se cobrará {{ charged }}.</span>
+        }
+      } @else {
+        <input id="pf-final" class="input" type="text" [value]="priceWithTax()" placeholder="Calculado automáticamente" disabled />
+        <span class="hint">Es lo que paga el cliente en la caja.</span>
+      }
     </div>
 
     <div class="field field--full">

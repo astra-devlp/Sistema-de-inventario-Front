@@ -4,6 +4,7 @@ import { httpErrorMessage } from '@core/auth/auth.service';
 import { parseMoney } from '@core/money/money';
 import { Modal } from '@shared/ui/modal/modal';
 import { ProductsApi } from '../../../products.api';
+import { baseFromFinal, priceWithTax } from '../../../tax-price';
 import { Product, ProductCatalogs, ProductPayload, formatMoney, productFlags } from '../../../products.model';
 
 const NO_CATALOGS: ProductCatalogs = { categories: [], units: [], presentations: [], taxes: [] };
@@ -49,20 +50,43 @@ export class ProductFormModal {
   private readonly salePrice = signal('');
   private readonly taxId = signal('');
 
-  /** Vista previa; el valor definitivo lo calcula y guarda la API. */
-  protected readonly priceWithTax = computed(() => {
-    const parsed = parseMoney(this.salePrice());
-    if (!parsed.ok) return '';
-    const price = Number(parsed.value);
+  /** Tarifa que aplica: la elegida; sin elegir, la por defecto al crear y ninguna al editar («Sin IVA»). */
+  protected readonly appliedTax = computed(() => {
     const taxes = this.catalogs().taxes;
-    const tax = this.taxId()
-      ? taxes.find((t) => String(t.id) === this.taxId())
-      : this.product()
-        ? undefined
-        : taxes.find((t) => t.is_default);
-    if (!tax) return this.product() && !this.taxId() ? formatMoney(parsed.value) : '';
-    return formatMoney(tax.is_exempt ? price : price * (1 + Number(tax.rate) / 100));
+    if (this.taxId()) return taxes.find((t) => String(t.id) === this.taxId()) ?? null;
+    return this.product() ? null : (taxes.find((t) => t.is_default) ?? null);
   });
+
+  /** Escribir el precio con IVA incluido: el formulario calcula el precio sin IVA que se guarda. */
+  protected readonly includesTax = signal(false);
+  protected readonly finalInput = signal('');
+
+  /** Lo que se cobra en la caja (vista previa; el valor definitivo lo calcula la API). */
+  protected readonly priceWithTax = computed(() => {
+    const charged = priceWithTax(this.salePrice(), this.appliedTax());
+    return charged === null ? '' : formatMoney(charged);
+  });
+
+  /** El precio final escrito no sale exacto con esa tarifa: se avisa cuánto se cobrará. */
+  protected readonly finalMismatch = computed(() => {
+    if (!this.includesTax()) return null;
+    const result = baseFromFinal(this.finalInput(), this.appliedTax());
+    return result && result.charged !== parseMoneyValue(this.finalInput()) ? formatMoney(result.charged) : null;
+  });
+
+  protected setIncludesTax(on: boolean): void {
+    this.includesTax.set(on);
+    if (on) {
+      const charged = priceWithTax(this.salePrice(), this.appliedTax());
+      this.finalInput.set(charged ?? '');
+    }
+  }
+
+  protected onFinalInput(value: string): void {
+    this.finalInput.set(value);
+    const result = baseFromFinal(value, this.appliedTax());
+    if (result) this.form.controls.sale_price.setValue(result.base);
+  }
 
   constructor() {
     effect(() => {
@@ -89,9 +113,15 @@ export class ProductFormModal {
       this.isService.set(this.form.controls.is_service.value);
       this.salePrice.set(this.form.controls.sale_price.value);
       this.taxId.set(this.form.controls.tax_id.value);
+      this.includesTax.set(false);
+      this.finalInput.set('');
     });
     this.form.controls.sale_price.valueChanges.subscribe((value) => this.salePrice.set(value));
-    this.form.controls.tax_id.valueChanges.subscribe((value) => this.taxId.set(value));
+    this.form.controls.tax_id.valueChanges.subscribe((value) => {
+      this.taxId.set(value);
+      // Con el precio final escrito, cambiar la tarifa recalcula el precio sin IVA, no lo que se cobra.
+      if (this.includesTax()) this.onFinalInput(this.finalInput());
+    });
     this.form.controls.is_service.valueChanges.subscribe((value) => this.isService.set(value));
   }
 
@@ -154,4 +184,9 @@ export class ProductFormModal {
       },
     });
   }
+}
+
+function parseMoneyValue(raw: string): string | null {
+  const parsed = parseMoney(raw);
+  return parsed.ok ? parsed.value : null;
 }
