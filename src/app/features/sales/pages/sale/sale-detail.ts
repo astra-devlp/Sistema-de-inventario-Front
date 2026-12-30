@@ -6,7 +6,29 @@ import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop } from '@core/money/money';
 import { UsersApi } from '@features/users/users.api';
 import { formatQuantity } from '../../../stock/quantity';
-import { DianDocument, DianDocumentsApi, canCreditNote, creditNotesOf, invoiceOf, isTrialDocument } from '../../dian-documents';
+import { FormsModule } from '@angular/forms';
+import { readBlobError, saveResponse } from '@shared/files/download';
+import {
+  DEBIT_CONCEPTS,
+  DebitLine,
+  DianDocument,
+  DianDocumentsApi,
+  DianEmailDelivery,
+  DianFileKind,
+  EMAIL_STATUS_LABELS,
+  FILE_LABELS,
+  canCreditNote,
+  canCreditReturn,
+  canDebitNote,
+  checkDebitNote,
+  creditNoteOfReturn,
+  creditNotesOf,
+  documentTypeLabel,
+  downloadErrorMessage,
+  invoiceOf,
+  isPendingTransmission,
+  isTrialDocument,
+} from '../../dian-documents';
 import { ReturnCreated, SaleReturn } from '../../return.model';
 import { Sale } from '../../sale.model';
 import { SalesApi } from '../../sales.api';
@@ -22,7 +44,7 @@ import { Modal } from '@shared/ui/modal/modal';
  */
 @Component({
   selector: 'app-sale-detail',
-  imports: [DatePipe, VoidModal, ReturnModal, ReturnReceipt, Modal],
+  imports: [DatePipe, FormsModule, VoidModal, ReturnModal, ReturnReceipt, Modal],
   templateUrl: './sale-detail.html',
 })
 export class SaleDetail {
@@ -61,6 +83,26 @@ export class SaleDetail {
     canCreditNote(this.documents(), this.isVoided(), this.sale().fully_returned),
   );
   protected readonly isTrial = isTrialDocument;
+  protected readonly isPending = isPendingTransmission;
+  protected readonly docLabel = documentTypeLabel;
+  protected readonly fileLabels = FILE_LABELS;
+  protected readonly baseFiles: DianFileKind[] = ['pdf', 'xml', 'application-response'];
+  protected readonly emailLabels = EMAIL_STATUS_LABELS;
+  protected readonly debitConcepts = DEBIT_CONCEPTS;
+  protected readonly debitAllowed = computed(() => canDebitNote(this.documents()));
+
+  // Correo del documento (Administrador)
+  protected readonly emailDoc = signal<DianDocument | null>(null);
+  protected readonly emailAddress = signal('');
+  protected readonly emailLog = signal<DianEmailDelivery[]>([]);
+  protected readonly emailError = signal<string | null>(null);
+  protected readonly emailNotice = signal<string | null>(null);
+
+  // Nota débito (Administrador)
+  protected readonly debitOpen = signal(false);
+  protected readonly debitConcept = signal('1');
+  protected readonly debitLines = signal<DebitLine[]>([]);
+  protected readonly debitError = signal<string | null>(null);
   /** Solo el Administrador emite; la API igual lo vuelve a comprobar. */
   protected readonly canInvoice = this.auth.hasRole(COMPANY_ADMIN_ROLE);
 
@@ -116,6 +158,118 @@ export class SaleDetail {
     this.emitDian(this.dianApi.creditNote(this.sale().id), 'Nota crédito generada.');
   }
 
+  /** Código de la devolución de una nota crédito parcial. */
+  protected returnCode(id: number | null | undefined): string | null {
+    if (!id) return null;
+    return this.returns().find((r) => r.id === id)?.return_code ?? `devolución #${id}`;
+  }
+
+  protected returnNote(returnId: number): DianDocument | null {
+    return creditNoteOfReturn(this.documents(), returnId);
+  }
+
+  protected canCreditReturn(returnId: number): boolean {
+    return this.canInvoice && canCreditReturn(this.documents(), returnId);
+  }
+
+  protected issueReturnCreditNote(returnId: number): void {
+    this.emitDian(this.dianApi.creditNote(this.sale().id, returnId), 'Nota crédito de la devolución generada.');
+  }
+
+  protected download(doc: DianDocument, kind: DianFileKind): void {
+    if (!doc.track_id) return;
+    this.dianError.set(null);
+    this.dianApi.download(doc.track_id, kind).subscribe({
+      next: (response) => saveResponse(response, `${doc.document_number ?? 'documento'}.${kind === 'pdf' ? 'pdf' : 'xml'}`),
+      error: async (err: unknown) => {
+        const read = await readBlobError(err);
+        this.dianError.set(downloadErrorMessage(read, '') ?? httpErrorMessage(read, `No se pudo descargar el ${FILE_LABELS[kind]}`));
+      },
+    });
+  }
+
+  protected openEmail(doc: DianDocument): void {
+    if (!doc.track_id) return;
+    this.emailDoc.set(doc);
+    this.emailAddress.set('');
+    this.emailError.set(null);
+    this.emailNotice.set(null);
+    this.loadEmails(doc.track_id);
+  }
+
+  protected sendEmail(): void {
+    const doc = this.emailDoc();
+    if (!doc?.track_id) return;
+    const email = this.emailAddress().trim() || null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.emailError.set('El correo no es válido');
+      return;
+    }
+    this.emailError.set(null);
+    this.dianApi.sendEmail(doc.track_id, email).subscribe({
+      next: (delivery) => {
+        this.emailNotice.set(`${EMAIL_STATUS_LABELS[delivery.status] ?? delivery.status}${delivery.recipient ? ` · ${delivery.recipient}` : ''}`);
+        this.loadEmails(doc.track_id!);
+      },
+      error: (err) => this.emailError.set(httpErrorMessage(err, 'No se pudo enviar el correo')),
+    });
+  }
+
+  private loadEmails(trackId: string): void {
+    this.dianApi.emails(trackId).subscribe({
+      next: (list) => this.emailLog.set(list),
+      error: (err) => this.emailError.set(httpErrorMessage(err, 'No se pudo cargar la bitácora de correos')),
+    });
+  }
+
+  protected openDebit(): void {
+    this.debitConcept.set('1');
+    this.debitLines.set([{ description: '', quantity: '1', unit_price: '', tax_percent: '19', tax_excluded: false }]);
+    this.debitError.set(null);
+    this.debitOpen.set(true);
+  }
+
+  protected addDebitLine(): void {
+    this.debitLines.set([...this.debitLines(), { description: '', quantity: '1', unit_price: '', tax_percent: '19', tax_excluded: false }]);
+  }
+
+  protected removeDebitLine(index: number): void {
+    this.debitLines.set(this.debitLines().filter((_, i) => i !== index));
+  }
+
+  protected setDebitLine(index: number, field: keyof DebitLine, value: string | boolean): void {
+    this.debitLines.set(this.debitLines().map((line, i) => (i === index ? { ...line, [field]: value } : line)));
+  }
+
+  protected submitDebit(): void {
+    const check = checkDebitNote(this.debitConcept(), this.debitLines());
+    if (!check.ok) {
+      this.debitError.set(check.error);
+      return;
+    }
+    if (this.dianBusy()) return;
+    this.dianBusy.set(true);
+    this.debitError.set(null);
+    this.dianApi.debitNote(this.sale().id, check.payload).subscribe({
+      next: (doc) => {
+        this.dianBusy.set(false);
+        this.debitOpen.set(false);
+        this.notice.set(this.emittedNotice(doc, 'Nota débito generada.'));
+        this.loadDocuments(this.sale().id);
+      },
+      error: (err) => {
+        this.dianBusy.set(false);
+        this.debitError.set(httpErrorMessage(err, 'No se pudo generar la nota débito'));
+      },
+    });
+  }
+
+  /** 202 `pendiente_transmision`: no es un error; el mensaje dice el número reservado y que se reintenta solo. */
+  private emittedNotice(doc: DianDocument, done: string): string {
+    if (isPendingTransmission(doc)) return doc.dian_messages[0] ?? `${done} Quedó pendiente de transmisión: se reintenta solo.`;
+    return isTrialDocument(doc) ? `${done} Modo prueba: no se envió a la DIAN.` : done;
+  }
+
   protected refreshStatus(doc: DianDocument): void {
     if (!doc.track_id || this.dianBusy()) return;
     this.dianBusy.set(true);
@@ -140,7 +294,7 @@ export class SaleDetail {
     request.subscribe({
       next: (doc) => {
         this.dianBusy.set(false);
-        this.notice.set(isTrialDocument(doc) ? `${done} Modo prueba: no se envió a la DIAN.` : done);
+        this.notice.set(this.emittedNotice(doc, done));
         this.loadDocuments(this.sale().id);
       },
       error: (err) => {

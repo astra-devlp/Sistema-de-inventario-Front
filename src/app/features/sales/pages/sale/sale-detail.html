@@ -79,6 +79,13 @@
             <span>{{ r.return_code }} · {{ r.created_at | date: 'dd/MM/yyyy HH:mm' : bogota }}</span>
             <span>{{ formatCop(r.total) }}</span>
           </button>
+          @if (returnNote(r.id); as note) {
+            <small class="hint">Nota crédito {{ note.document_number }}</small>
+          } @else if (canCreditReturn(r.id)) {
+            <button type="button" class="btn btn--outline btn--sm" [disabled]="dianBusy()" (click)="issueReturnCreditNote(r.id)">
+              Emitir nota crédito
+            </button>
+          }
         </li>
       }
     </ul>
@@ -90,19 +97,39 @@
   }
   @if (invoice(); as inv) {
     <ul class="charge__results">
-      @for (doc of documents(); track doc.track_id) {
+      @for (doc of documents(); track $index) {
         <li class="dian-doc">
           <span>
-            {{ doc.document_type === 'invoice' ? 'Factura' : 'Nota crédito' }} {{ doc.document_number }} · {{ doc.issue_date }}
-            @if (isTrial(doc)) {
+            {{ docLabel(doc.document_type) }} {{ doc.document_number }} · {{ doc.issue_date }}
+            @if (returnCode(doc.sale_return_id); as code) {
+              <small class="hint">de la devolución {{ code }}</small>
+            }
+            @if (isPending(doc)) {
+              <span class="badge badge--warning">Pendiente de transmisión</span>
+            } @else if (isTrial(doc)) {
               <span class="badge badge--warning">Modo prueba · no enviada a la DIAN</span>
             } @else {
               <span class="badge badge--success">{{ doc.status }}</span>
             }
-            <small class="hint">{{ doc.document_type === 'invoice' ? 'CUFE' : 'CUDE' }}: {{ doc.cufe }}</small>
+            @if (isPending(doc)) {
+              <small class="hint">{{ doc.dian_messages[0] ?? 'Se reintenta solo durante 48 horas.' }}</small>
+            } @else {
+              <small class="hint">{{ doc.document_type === 'invoice' ? 'CUFE' : 'CUDE' }}: {{ doc.cufe }}</small>
+            }
           </span>
-          @if (canInvoice) {
-            <button type="button" class="btn btn--outline btn--sm" [disabled]="dianBusy()" (click)="refreshStatus(doc)">Consultar estado</button>
+          @if (doc.track_id && !isPending(doc)) {
+            <span class="flex flex-wrap gap-1">
+              @for (kind of baseFiles; track kind) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="download(doc, kind)">{{ fileLabels[kind] }}</button>
+              }
+              @if (doc.is_validated) {
+                <button type="button" class="btn btn--ghost btn--sm" (click)="download(doc, 'attached-document')">{{ fileLabels['attached-document'] }}</button>
+              }
+              @if (canInvoice) {
+                <button type="button" class="btn btn--outline btn--sm" (click)="openEmail(doc)">Correo</button>
+                <button type="button" class="btn btn--outline btn--sm" [disabled]="dianBusy()" (click)="refreshStatus(doc)">Consultar estado</button>
+              }
+            </span>
           }
         </li>
       }
@@ -119,7 +146,10 @@
       <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueInvoice()">Facturar electrónicamente</button>
     }
     @if (canInvoice && creditNoteAllowed()) {
-      <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueCreditNote()">Nota crédito</button>
+      <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="issueCreditNote()">Nota crédito (anular factura)</button>
+    }
+    @if (canInvoice && debitAllowed()) {
+      <button type="button" class="btn btn--outline" [disabled]="dianBusy()" (click)="openDebit()">Nota débito</button>
     }
     <button type="button" class="btn btn--primary" (click)="returnOpen.set(true)">Devolver</button>
     <button type="button" class="btn btn--danger" (click)="voidOpen.set(true)">Anular</button>
@@ -141,5 +171,102 @@
   <div modal-footer>
     <button type="button" class="btn btn--outline" (click)="viewing.set(null)">Cerrar</button>
     <button type="button" class="btn btn--primary" (click)="print()">Imprimir</button>
+  </div>
+</app-modal>
+
+<app-modal [open]="emailDoc() !== null" [title]="'Correo de ' + docLabel(emailDoc()?.document_type ?? null) + ' ' + (emailDoc()?.document_number ?? '')" (closed)="emailDoc.set(null)">
+  @if (emailError()) {
+    <p class="auth-error" role="alert">{{ emailError() }}</p>
+  }
+  @if (emailNotice()) {
+    <p class="acc-toast" role="status">{{ emailNotice() }}</p>
+  }
+  <form class="form-grid" (submit)="$event.preventDefault(); sendEmail()">
+    <div class="field field--full">
+      <label class="label" for="dian-email">Enviar a otro correo (opcional)</label>
+      <input id="dian-email" class="input" type="email" placeholder="Vacío: el correo del cliente" [ngModel]="emailAddress()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="emailAddress.set($event)" />
+    </div>
+  </form>
+  <h3 class="charge__subtitle">Envíos</h3>
+  @if (emailLog().length === 0) {
+    <p class="hint">Aún no se ha enviado por correo.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">Bitácora de correos del documento</caption>
+        <thead>
+          <tr><th scope="col">Destinatario</th><th scope="col">Estado</th><th scope="col">Intentos</th><th scope="col">Enviado</th></tr>
+        </thead>
+        <tbody>
+          @for (item of emailLog(); track $index) {
+            <tr>
+              <td>{{ item.recipient || '—' }}</td>
+              <td>
+                {{ emailLabels[item.status] ?? item.status }}
+                @if (item.last_error) {
+                  <small class="hint">{{ item.last_error }}</small>
+                }
+              </td>
+              <td>{{ item.attempts }}</td>
+              <td>{{ item.sent_at ? (item.sent_at | date: 'dd/MM/yyyy HH:mm' : bogota) : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <div modal-footer>
+    <button type="button" class="btn btn--outline" (click)="emailDoc.set(null)">Cerrar</button>
+    <button type="button" class="btn btn--primary" (click)="sendEmail()">Enviar</button>
+  </div>
+</app-modal>
+
+<app-modal [open]="debitOpen()" title="Nota débito" size="lg" (closed)="debitOpen.set(false)">
+  <p class="hint">Suma un valor a la factura (intereses, gastos o un cambio de valor). Los precios van sin IVA.</p>
+  @if (debitError()) {
+    <p class="auth-error" role="alert">{{ debitError() }}</p>
+  }
+  <div class="field">
+    <label class="label" for="debit-concept">Concepto</label>
+    <select id="debit-concept" class="select" [ngModel]="debitConcept()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="debitConcept.set($event)">
+      @for (c of debitConcepts; track c.value) {
+        <option [value]="c.value">{{ c.label }}</option>
+      }
+    </select>
+  </div>
+  @for (line of debitLines(); track $index; let i = $index) {
+    <fieldset class="form-grid card p-3 mt-3">
+      <legend class="label">Línea {{ i + 1 }}</legend>
+      <div class="field field--full">
+        <label class="label" [for]="'debit-desc-' + i">Descripción</label>
+        <input class="input" [id]="'debit-desc-' + i" type="text" maxlength="300" [ngModel]="line.description" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDebitLine(i, 'description', $event)" />
+      </div>
+      <div class="field">
+        <label class="label" [for]="'debit-qty-' + i">Cantidad</label>
+        <input class="input" [id]="'debit-qty-' + i" type="text" inputmode="decimal" [ngModel]="line.quantity" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDebitLine(i, 'quantity', $event)" />
+      </div>
+      <div class="field">
+        <label class="label" [for]="'debit-price-' + i">Precio por unidad sin IVA</label>
+        <input class="input" [id]="'debit-price-' + i" type="text" inputmode="decimal" [ngModel]="line.unit_price" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDebitLine(i, 'unit_price', $event)" />
+      </div>
+      <div class="field">
+        <label class="label" [for]="'debit-tax-' + i">IVA (%)</label>
+        <input class="input" [id]="'debit-tax-' + i" type="text" inputmode="decimal" [disabled]="line.tax_excluded" [ngModel]="line.tax_percent" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setDebitLine(i, 'tax_percent', $event)" />
+      </div>
+      <div class="field">
+        <label class="inline-flex items-center gap-2 text-body-sm">
+          <input type="checkbox" [checked]="line.tax_excluded" (change)="setDebitLine(i, 'tax_excluded', $any($event.target).checked)" />
+          Excluido de IVA
+        </label>
+        @if (debitLines().length > 1) {
+          <button type="button" class="btn btn--ghost btn--sm" (click)="removeDebitLine(i)">Quitar línea</button>
+        }
+      </div>
+    </fieldset>
+  }
+  <button type="button" class="btn btn--outline btn--sm mt-3" (click)="addDebitLine()">Agregar línea</button>
+  <div modal-footer>
+    <button type="button" class="btn btn--outline" (click)="debitOpen.set(false)">Cancelar</button>
+    <button type="button" class="btn btn--primary" [disabled]="dianBusy()" (click)="submitDebit()">Emitir nota débito</button>
   </div>
 </app-modal>
