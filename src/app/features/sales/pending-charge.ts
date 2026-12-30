@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { PaymentMethod } from './sale-math';
-import { SaleCreatePayload } from './sale.model';
+import { PRICE_LISTS, PriceList, SaleCreatePayload } from './sale.model';
 
 const KEY = 'inventario.pendingCharge';
 // `credito` también: un fiado interrumpido por la red debe reintentarse con su clave, no cobrarse dos veces.
@@ -29,6 +29,7 @@ function isPending(value: unknown): value is PendingCharge {
     typeof v['user_id'] === 'number' &&
     typeof v['saved_at'] === 'string' &&
     (v['customer_id'] === null || typeof v['customer_id'] === 'number') &&
+    (v['price_list'] === undefined || PRICE_LISTS.includes(v['price_list'] as PriceList)) &&
     Array.isArray(v['items']) &&
     v['items'].length > 0 &&
     v['items'].every((i) => typeof i?.product_id === 'number' && typeof i?.quantity === 'string') &&
@@ -61,6 +62,7 @@ export function savePendingCharge(payload: SaleCreatePayload, userId: number, no
       ...(p.card_type ? { card_type: p.card_type } : {}),
     })),
     customer_id: payload.customer_id,
+    ...(payload.price_list ? { price_list: payload.price_list } : {}),
     user_id: userId,
     saved_at: now.toISOString(),
   };
@@ -98,5 +100,6 @@ export function pendingPayload(pending: PendingCharge): SaleCreatePayload {
     items: pending.items,
     payments: pending.payments,
     customer_id: pending.customer_id,
+    ...(pending.price_list ? { price_list: pending.price_list } : {}),
   };
 }

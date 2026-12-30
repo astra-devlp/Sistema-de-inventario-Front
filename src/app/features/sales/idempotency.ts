@@ -42,6 +42,8 @@ export function requestFingerprint(body: Body): string {
       ])
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
     customer_id: body.customer_id,
+    // Como el back: la huella solo cambia si la lista no es Detal.
+    ...(body.price_list && body.price_list !== 'Detal' ? { price_list: body.price_list } : {}),
   });
 }
 

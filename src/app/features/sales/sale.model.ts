@@ -8,7 +8,14 @@ export interface PosPresentation {
   packaging: string;
   factor: number;
   price_with_tax: string;
+  /** Precio con IVA en Mayorista/Distribuidor (el propio o factor × el de la unidad). Solo las listas con precio. */
+  list_prices?: Partial<Record<PriceList, string>>;
 }
+
+/** Lista de precios de la venta entera. Detal es la de siempre (`price_with_tax`). */
+export type PriceList = 'Detal' | 'Mayorista' | 'Distribuidor';
+export const PRICE_LISTS: PriceList[] = ['Detal', 'Mayorista', 'Distribuidor'];
+export const DEFAULT_PRICE_LIST: PriceList = 'Detal';
 
 /** `PosProductSchema`: `stock` (en unidades) y `location_id` solo vienen con turno abierto. El stock es informativo. */
 export interface PosProduct {
@@ -29,6 +36,8 @@ export interface PosProduct {
   is_service?: boolean;
   /** Precio abierto («varios»): la caja digita el precio por unidad con IVA. */
   is_open_price?: boolean;
+  /** Precio por unidad con IVA en Mayorista/Distribuidor; sin la lista aquí, no se vende con ella. */
+  list_prices?: Partial<Record<PriceList, string>>;
 }
 
 export type MatchKind = 'code' | 'sku' | 'name' | 'none';
@@ -71,6 +80,8 @@ export interface SaleCreatePayload {
   /** Vacío solo si el total es cero (todo obsequio). */
   payments: SalePaymentPayload[];
   customer_id: number | null;
+  /** Solo si no es Detal (sin él, el back vende en Detal). */
+  price_list?: PriceList;
   /** Credenciales de un supervisor: solo si el API las pide (descuento mayor al tope u obsequio). No se guardan. */
   authorization?: AuthorizationPayload;
 }
@@ -154,6 +165,8 @@ export interface Sale {
   change_amount: string;
   /** Redondeo del efectivo (0 o negativo). Efectivo cobrado = pago en efectivo + este valor. */
   cash_rounding?: string;
+  /** Lista con la que se vendió (Detal si no viene). */
+  price_list?: PriceList;
   taxes: TaxSummary[];
   /** Suma de descuentos y obsequios, con IVA. */
   discount_total?: string;

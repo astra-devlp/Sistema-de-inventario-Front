@@ -111,3 +111,19 @@ describe('isDefinitiveError', () => {
     expect(isDefinitiveError(new Error('x'))).toBe(false);
   });
 });
+
+describe('cobro pendiente con lista de precios', () => {
+  afterEach(() => clearPendingCharge());
+
+  it('guarda y reenvía la lista, y descarta una lista desconocida', () => {
+    const body: SaleCreatePayload = {
+      idempotency_key: 'k-12345678', items: [{ product_id: 1, quantity: '1' }],
+      payments: [{ method: 'efectivo', amount: '1100.00' }], customer_id: null, price_list: 'Mayorista',
+    };
+    savePendingCharge(body, 7);
+    const loaded = loadPendingCharge(7);
+    expect(loaded && pendingPayload(loaded).price_list).toBe('Mayorista');
+    sessionStorage.setItem('inventario.pendingCharge', JSON.stringify({ ...loaded, price_list: 'VIP' }));
+    expect(loadPendingCharge(7)).toBeNull();
+  });
+});

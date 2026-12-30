@@ -19,6 +19,8 @@ import {
   lineDiscountError,
   lineKey,
   linePrice,
+  linesWithoutListPrice,
+  listPrice,
   needsOpenPrice,
   removeLine,
   setLineDiscount,
@@ -32,7 +34,7 @@ import { LineDiscountInput, centsToMoney, lineNetCents, lineTotal } from '../../
 import { saleErrorKind, saleErrorMessage, saleRowErrors } from '../../sale-errors';
 import { AuthorizationPayload } from '../../return.model';
 import { DianDocument } from '../../dian-documents';
-import { LookupResponse, PosProduct, Sale, SaleItemPayload } from '../../sale.model';
+import { DEFAULT_PRICE_LIST, LookupResponse, PRICE_LISTS, PosProduct, PriceList, Sale, SaleItemPayload } from '../../sale.model';
 import { ScanQueue, ScanResult } from '../../scan-queue';
 import { AuthDialog } from './auth-dialog';
 import { ChargeModal, ChargeRequest } from './charge-modal';
@@ -55,8 +57,11 @@ export class SalePage {
   protected readonly formatQuantity = formatQuantity;
   protected readonly lineTotal = lineTotal;
   protected readonly lineKey = lineKey;
-  protected readonly linePrice = linePrice;
   protected readonly discountError = lineDiscountError;
+  protected readonly priceLists = PRICE_LISTS;
+
+  /** Lista de precios de la venta entera. Vuelve a Detal al terminar o vaciar la venta. */
+  protected readonly priceList = signal<PriceList>(DEFAULT_PRICE_LIST);
 
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
@@ -105,15 +110,26 @@ export class SalePage {
     () => this.lines().length > 0 && this.pending() === null && !this.charging() && !this.chargeOpen(),
   );
 
-  protected readonly total = computed(() => cartPreviewTotal(this.lines()));
+  protected readonly total = computed(() => cartPreviewTotal(this.lines(), this.priceList()));
   protected readonly discountErrors = computed(
-    () => new Map(this.lines().flatMap((line) => { const e = lineDiscountError(line); return e ? [[lineKey(line), e] as [string, string]] : []; })),
+    () =>
+      new Map(
+        this.lines().flatMap((line) => {
+          const e = lineDiscountError(line, this.priceList());
+          return e ? [[lineKey(line), e] as [string, string]] : [];
+        }),
+      ),
+  );
+  /** Renglones sin precio en la lista elegida: el back los rechazaría (`sin_precio_en_lista`). */
+  protected readonly missingListPrice = computed(
+    () => new Set(linesWithoutListPrice(this.lines(), this.priceList()).map((line) => lineKey(line))),
   );
   protected readonly canCharge = computed(
     () =>
       this.lines().length > 0 &&
       this.qtyErrors().size === 0 &&
       this.discountErrors().size === 0 &&
+      this.missingListPrice().size === 0 &&
       !this.charging() &&
       this.shift() !== null &&
       this.pending() === null,
@@ -340,11 +356,28 @@ export class SalePage {
 
   /** Precio × cantidad antes del descuento, y el total ya descontado, para mostrar los dos. */
   protected listTotal(line: CartLine): string {
-    return lineTotal(linePrice(line), line.quantity);
+    return lineTotal(linePrice(line, this.priceList()), line.quantity);
   }
 
   protected netTotal(line: CartLine): string {
-    return centsToMoney(lineNetCents({ priceWithTax: linePrice(line), quantity: line.quantity, discount: line.discount }));
+    return centsToMoney(lineNetCents({ priceWithTax: linePrice(line, this.priceList()), quantity: line.quantity, discount: line.discount }));
+  }
+
+  /** Precio del renglón en la lista de la venta; `null` si no lo tiene. */
+  protected priceOf(line: CartLine): string | null {
+    return listPrice(line, this.priceList());
+  }
+
+  /** Precio que muestra la búsqueda: el de la lista elegida, o `null` si el producto no está en ella. */
+  protected searchPrice(item: { price_with_tax: string; list_prices?: Partial<Record<PriceList, string>> }): string | null {
+    const list = this.priceList();
+    return list === DEFAULT_PRICE_LIST ? item.price_with_tax : (item.list_prices?.[list] ?? null);
+  }
+
+  protected changePriceList(value: string): void {
+    if (!PRICE_LISTS.includes(value as PriceList)) return;
+    this.priceList.set(value as PriceList);
+    this.resetServerErrors();
   }
 
   protected changeDiscountKind(line: CartLine, event: Event): void {
@@ -364,7 +397,7 @@ export class SalePage {
   /** Guarda el descuento aunque todavía sea inválido (se muestra su error); el cobro se bloquea mientras lo sea. */
   private applyDiscount(line: CartLine, discount: LineDiscountInput | null): void {
     const key = lineKey(line);
-    const checked = setLineDiscount(this.lines(), key, discount);
+    const checked = setLineDiscount(this.lines(), key, discount, this.priceList());
     const next = checked.ok
       ? checked.lines
       : this.lines().map((row) => (lineKey(row) === key && discount ? { ...row, discount } : row));
@@ -384,6 +417,7 @@ export class SalePage {
 
   protected clear(): void {
     this.lines.set([]);
+    this.priceList.set(DEFAULT_PRICE_LIST);
     this.qtyErrors.set(new Map());
     this.resetServerErrors();
     this.focusSearch();
@@ -413,6 +447,7 @@ export class SalePage {
       items: this.lines().map((line): SaleItemPayload => this.itemOf(line)),
       payments: request.payments,
       customer_id: request.customerId,
+      ...(this.priceList() !== DEFAULT_PRICE_LIST ? { price_list: this.priceList() } : {}),
       ...(authorization ? { authorization } : {}),
     };
     this.charging.set(true);
@@ -500,6 +535,7 @@ export class SalePage {
     this.receiptInvoice.set(null);
     this.receiptNote.set(replay ? 'Esta venta ya estaba registrada: es el mismo comprobante, no se vendió otra vez.' : null);
     this.lines.set([]);
+    this.priceList.set(DEFAULT_PRICE_LIST);
     this.qtyErrors.set(new Map());
     this.resetServerErrors();
     this.focusSearch();

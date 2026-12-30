@@ -151,3 +151,11 @@ describe('huella con precio abierto y tipo de tarjeta', () => {
     );
   });
 });
+
+describe('huella con lista de precios', () => {
+  it('solo cambia si la lista no es Detal', () => {
+    const body = { items: [{ product_id: 1, quantity: '1' }], payments: [], customer_id: null };
+    expect(requestFingerprint({ ...body, price_list: 'Detal' })).toBe(requestFingerprint(body));
+    expect(requestFingerprint({ ...body, price_list: 'Mayorista' })).not.toBe(requestFingerprint(body));
+  });
+});

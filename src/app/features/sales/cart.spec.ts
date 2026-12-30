@@ -7,6 +7,8 @@ import {
   lineDiscountError,
   lineKey,
   linePrice,
+  linesWithoutListPrice,
+  listPrice,
   removeLine,
   setLineDiscount,
   setLineQuantity,
@@ -201,5 +203,32 @@ describe('precio abierto y servicios en el carrito', () => {
     if (!other.ok) throw new Error(other.error);
     expect(other.lines.length).toBe(2);
     expect(cartPreviewTotal(other.lines)).toBe('17000.00');
+  });
+});
+
+describe('listas de precio', () => {
+  const product = {
+    id: 7, name: 'Arroz', sku: 'A', barcode: null, brand: null, unit_id: 1, tax_id: null,
+    price_with_tax: '1200.00', list_prices: { Mayorista: '1100.00' },
+  } as PosProduct;
+  const box = { id: 3, name: 'Caja', factor: 12, price_with_tax: '13000.00', list_prices: { Mayorista: '12000.00' } };
+
+  it('toma el precio de la lista y Detal es el de siempre', () => {
+    expect(listPrice({ product }, 'Detal')).toBe('1200.00');
+    expect(listPrice({ product }, 'Mayorista')).toBe('1100.00');
+    expect(listPrice({ product, presentation: box }, 'Mayorista')).toBe('12000.00');
+    expect(listPrice({ product }, 'Distribuidor')).toBeNull();
+    expect(listPrice({ product, openPrice: '900.00' }, 'Distribuidor')).toBe('900.00');
+  });
+
+  it('marca los renglones sin precio en la lista, salvo los obsequios', () => {
+    const lines: CartLine[] = [
+      { product, quantity: '2', unitType: 'Cantidad' },
+      { product: { ...product, id: 8, list_prices: {} }, quantity: '1', unitType: 'Cantidad' },
+      { product: { ...product, id: 9, list_prices: {} }, quantity: '1', unitType: 'Cantidad', discount: { kind: 'gift' } },
+    ];
+    expect(linesWithoutListPrice(lines, 'Mayorista').map((l) => l.product.id)).toEqual([8]);
+    expect(cartPreviewTotal(lines.slice(0, 1), 'Mayorista')).toBe('2200.00');
+    expect(cartPreviewTotal(lines.slice(0, 1))).toBe('2400.00');
   });
 });

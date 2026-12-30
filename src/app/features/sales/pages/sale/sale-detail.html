@@ -8,6 +8,9 @@
     @if (sale().fully_returned) {
       <span class="badge badge--info">Devuelta</span>
     }
+    @if (sale().price_list && sale().price_list !== 'Detal') {
+      <span class="badge badge--info">Precio {{ sale().price_list }}</span>
+    }
     @if (sale().return_window_expired) {
       <span class="badge badge--warning">Plazo de devolución vencido</span>
     }

@@ -39,6 +39,9 @@
       Consumidor final
     }
   </p>
+  @if (sale().price_list && sale().price_list !== 'Detal') {
+    <p class="receipt__center">Precio {{ sale().price_list }}</p>
+  }
 
   <hr />
   <table class="receipt__lines">

@@ -1,7 +1,7 @@
 import type { UnitType } from '@features/products/catalog.model';
 import { LineDiscountInput, MAX_LINES, MAX_LINE_QUANTITY, cartTotal, discountCents, hasSellablePrice, lineTotalCents } from './sale-math';
 import { addQuantity, compareQuantity, parseQuantity } from '../stock/quantity';
-import { LookupResponse, PosPresentation, PosProduct } from './sale.model';
+import { DEFAULT_PRICE_LIST, LookupResponse, PosPresentation, PosProduct, PriceList } from './sale.model';
 
 export interface CartLine {
   product: PosProduct;
@@ -19,7 +19,7 @@ export interface CartLine {
 }
 
 /** Lo que el carrito recuerda de una presentación. */
-export type PresentationRef = Pick<PosPresentation, 'id' | 'name' | 'factor' | 'price_with_tax'>;
+export type PresentationRef = Pick<PosPresentation, 'id' | 'name' | 'factor' | 'price_with_tax' | 'list_prices'>;
 
 /** Identidad de un renglón: producto y presentación (la unidad y una caja del mismo producto son dos renglones). */
 export function lineKey(line: { product: { id: number }; presentation?: { id: number } | null; openPrice?: string }): string {
@@ -28,9 +28,27 @@ export function lineKey(line: { product: { id: number }; presentation?: { id: nu
   return line.presentation ? `${line.product.id}:${line.presentation.id}` : `${line.product.id}`;
 }
 
-/** Precio con IVA de la unidad de venta: el de la presentación si la hay. */
-export function linePrice(line: Pick<CartLine, 'product' | 'presentation' | 'openPrice'>): string {
-  return line.openPrice ?? line.presentation?.price_with_tax ?? line.product.price_with_tax;
+type PricedLine = Pick<CartLine, 'product' | 'presentation' | 'openPrice' | 'discount'>;
+
+/**
+ * Precio con IVA en la lista de la venta, o `null` si el renglón no tiene precio en ella (el back responde
+ * `sin_precio_en_lista`). El precio abierto y el obsequio no dependen de la lista.
+ */
+export function listPrice(line: PricedLine, priceList: PriceList = DEFAULT_PRICE_LIST): string | null {
+  if (line.openPrice) return line.openPrice;
+  if (priceList === DEFAULT_PRICE_LIST) return line.presentation?.price_with_tax ?? line.product.price_with_tax;
+  const own = line.presentation ? line.presentation.list_prices?.[priceList] : line.product.list_prices?.[priceList];
+  return own ?? null;
+}
+
+/** Precio con IVA de la unidad de venta: el de la presentación si la hay; sin precio en la lista, 0. */
+export function linePrice(line: PricedLine, priceList: PriceList = DEFAULT_PRICE_LIST): string {
+  return listPrice(line, priceList) ?? '0.00';
+}
+
+/** Renglones que no se pueden vender con la lista elegida (los obsequios sí: no cobran). */
+export function linesWithoutListPrice(lines: readonly CartLine[], priceList: PriceList): CartLine[] {
+  return lines.filter((line) => line.discount?.kind !== 'gift' && listPrice(line, priceList) === null);
 }
 
 /** El producto pide el precio en la caja antes de agregarlo (precio abierto y sin presentación). */
@@ -110,12 +128,17 @@ export function setLineQuantity(lines: CartLine[], key: string, raw: string): Ca
 }
 
 /** Pone o quita (`null`) el descuento de un renglón. Valida contra el total del renglón; el back es quien manda. */
-export function setLineDiscount(lines: CartLine[], key: string, discount: LineDiscountInput | null): CartResult {
+export function setLineDiscount(
+  lines: CartLine[],
+  key: string,
+  discount: LineDiscountInput | null,
+  priceList: PriceList = DEFAULT_PRICE_LIST,
+): CartResult {
   const index = lines.findIndex((line) => lineKey(line) === key);
   if (index === -1) return { ok: true, lines };
   const line = lines[index];
   if (discount) {
-    const checked = discountCents(lineTotalCents(linePrice(line), line.quantity), discount);
+    const checked = discountCents(lineTotalCents(linePrice(line, priceList), line.quantity), discount);
     if (!checked.ok) return { ok: false, error: checked.error };
   }
   const { discount: _previous, ...rest } = line;
@@ -127,9 +150,9 @@ export function removeLine(lines: CartLine[], key: string): CartLine[] {
 }
 
 /** Error del descuento de un renglón con su cantidad actual (p. ej. un descuento en dinero que dejó de caber), o `null`. */
-export function lineDiscountError(line: CartLine): string | null {
+export function lineDiscountError(line: CartLine, priceList: PriceList = DEFAULT_PRICE_LIST): string | null {
   if (!line.discount) return null;
-  const checked = discountCents(lineTotalCents(linePrice(line), line.quantity), line.discount);
+  const checked = discountCents(lineTotalCents(linePrice(line, priceList), line.quantity), line.discount);
   return checked.ok ? null : checked.error;
 }
 
@@ -139,8 +162,8 @@ export function hasDiscounts(lines: CartLine[]): boolean {
 }
 
 /** Total de la vista previa del carrito. */
-export function cartPreviewTotal(lines: CartLine[]): string {
-  return cartTotal(lines.map((line) => ({ priceWithTax: linePrice(line), quantity: line.quantity, discount: line.discount })));
+export function cartPreviewTotal(lines: CartLine[], priceList: PriceList = DEFAULT_PRICE_LIST): string {
+  return cartTotal(lines.map((line) => ({ priceWithTax: linePrice(line, priceList), quantity: line.quantity, discount: line.discount })));
 }
 
 export type LookupDecision =
