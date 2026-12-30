@@ -12,7 +12,7 @@
       <div><dt>Precio de venta</dt><dd>{{ formatMoney(p.sale_price) }}</dd></div>
       <div><dt>IVA</dt><dd>{{ taxLabel() }}</dd></div>
       <div><dt>Precio con IVA</dt><dd>{{ formatMoney(p.price_with_tax) }}</dd></div>
-      <div><dt>Stock mínimo</dt><dd>{{ p.min_stock }}</dd></div>
+      <div><dt>Stock mínimo</dt><dd>{{ minStock(p.min_stock) }} {{ unitName() }}</dd></div>
       <div>
         <dt>Estado</dt>
         <dd><span class="badge" [class.badge--success]="p.is_active">{{ p.is_active ? 'Activo' : 'Inactivo' }}</span></dd>

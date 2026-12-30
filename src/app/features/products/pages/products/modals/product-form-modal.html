@@ -127,7 +127,8 @@
     @if (!isService()) {
       <div class="field">
         <label class="label" for="pf-min">Stock mínimo</label>
-        <input id="pf-min" class="input" type="number" min="0" step="1" formControlName="min_stock" placeholder="0" />
+        <input id="pf-min" class="input" type="text" inputmode="decimal" formControlName="min_stock" placeholder="0" aria-describedby="pf-min-hint" />
+        <span class="hint" id="pf-min-hint">{{ minStockStep() === '1' ? 'En unidades enteras.' : 'Admite hasta 3 decimales (2,5).' }}</span>
       </div>
     }
     <div class="field">

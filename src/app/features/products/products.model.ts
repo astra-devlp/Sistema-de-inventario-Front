@@ -15,6 +15,7 @@ export interface Product {
   sale_price: string | number;
   tax_id: number | null;
   price_with_tax: string | number;
+  /** Número JSON del back (5, 2.5); hasta 3 decimales si la unidad es de peso, volumen o longitud. */
   min_stock: number;
   is_active: boolean;
   /** Servicio: se vende sin stock y no genera movimientos. Opcional para tolerar un back anterior. */
@@ -38,7 +39,8 @@ export interface ProductPayload {
   presentation_id: number | null;
   cost: string | null;
   tax_id: number | null;
-  min_stock: number;
+  /** Cadena decimal ("2.5"): no se pasa por number. */
+  min_stock: string;
   is_active: boolean;
   /** Solo se manda si cambia: en un producto con movimientos o ventas el back responde 409. */
   is_service?: boolean;

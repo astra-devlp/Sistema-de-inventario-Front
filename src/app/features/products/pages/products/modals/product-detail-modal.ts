@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { formatQuantity } from '@features/stock/quantity';
 import { Modal } from '@shared/ui/modal/modal';
 import { Product, formatMoney } from '../../../products.model';
 
@@ -16,4 +17,8 @@ export class ProductDetailModal {
   readonly unitName = input('—');
   readonly closed = output<void>();
   protected readonly formatMoney = formatMoney;
+  /** El back da el mínimo como número JSON (2.5); se muestra con coma decimal y la unidad. */
+  protected minStock(value: number): string {
+    return formatQuantity(String(value)).replace('.', ',');
+  }
 }

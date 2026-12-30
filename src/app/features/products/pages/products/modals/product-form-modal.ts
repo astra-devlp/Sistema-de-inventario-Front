@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, output, signal } from '@ang
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { httpErrorMessage } from '@core/auth/auth.service';
 import { parseMoney } from '@core/money/money';
+import { parseQuantity } from '@features/stock/quantity';
 import { Modal } from '@shared/ui/modal/modal';
 import { ProductsApi } from '../../../products.api';
 import { baseFromFinal, priceWithTax } from '../../../tax-price';
@@ -38,7 +39,7 @@ export class ProductFormModal {
     cost: new FormControl('', { nonNullable: true }),
     sale_price: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     tax_id: new FormControl('', { nonNullable: true }),
-    min_stock: new FormControl<number | null>(0, { validators: [Validators.min(0), Validators.pattern(/^\d+$/)] }),
+    min_stock: new FormControl('0', { nonNullable: true }),
     is_active: new FormControl('true', { nonNullable: true }),
     is_service: new FormControl(false, { nonNullable: true }),
     is_open_price: new FormControl(false, { nonNullable: true }),
@@ -51,6 +52,12 @@ export class ProductFormModal {
   private readonly taxId = signal('');
 
   /** Tarifa que aplica: la elegida; sin elegir, la por defecto al crear y ninguna al editar («Sin IVA»). */
+  private readonly unitId = signal('');
+  /** Peso, volumen y longitud admiten un mínimo con decimales (2,5 kg); «Cantidad», solo enteros. */
+  protected readonly minStockStep = computed(() =>
+    this.catalogs().units.find((u) => String(u.id) === this.unitId())?.unit_type === 'Cantidad' ? '1' : '0.001',
+  );
+
   protected readonly appliedTax = computed(() => {
     const taxes = this.catalogs().taxes;
     if (this.taxId()) return taxes.find((t) => String(t.id) === this.taxId()) ?? null;
@@ -105,7 +112,7 @@ export class ProductFormModal {
         cost: product?.cost != null ? String(product.cost) : '',
         sale_price: product ? String(product.sale_price) : '',
         tax_id: product?.tax_id ? String(product.tax_id) : '',
-        min_stock: product?.min_stock ?? 0,
+        min_stock: product ? String(product.min_stock) : '0',
         is_active: String(product?.is_active ?? true),
         is_service: product?.is_service ?? false,
         is_open_price: product?.is_open_price ?? false,
@@ -113,10 +120,12 @@ export class ProductFormModal {
       this.isService.set(this.form.controls.is_service.value);
       this.salePrice.set(this.form.controls.sale_price.value);
       this.taxId.set(this.form.controls.tax_id.value);
+      this.unitId.set(this.form.controls.unit_id.value);
       this.includesTax.set(false);
       this.finalInput.set('');
     });
     this.form.controls.sale_price.valueChanges.subscribe((value) => this.salePrice.set(value));
+    this.form.controls.unit_id.valueChanges.subscribe((value) => this.unitId.set(value));
     this.form.controls.tax_id.valueChanges.subscribe((value) => {
       this.taxId.set(value);
       // Con el precio final escrito, cambiar la tarifa recalcula el precio sin IVA, no lo que se cobra.
@@ -134,7 +143,6 @@ export class ProductFormModal {
       else if (c.sku.invalid) this.error.set('El SKU es obligatorio');
       else if (c.unit_id.invalid) this.error.set('Selecciona una unidad de medida');
       else if (c.sale_price.invalid) this.error.set('El precio de venta es obligatorio');
-      else if (c.min_stock.invalid) this.error.set('El stock mínimo debe ser un entero mayor o igual a 0');
       else this.error.set('Revisa los campos del formulario');
       return;
     }
@@ -145,6 +153,13 @@ export class ProductFormModal {
 
     const sale = parseMoney(raw.sale_price);
     if (!sale.ok) return this.error.set(sale.error);
+    const unitType = this.catalogs().units.find((u) => String(u.id) === raw.unit_id)?.unit_type;
+    let minStock = '0';
+    if (!raw.is_service && raw.min_stock.trim()) {
+      const parsedMin = parseQuantity(raw.min_stock, unitType, true);
+      if (!parsedMin.ok) return this.error.set(`Stock mínimo: ${parsedMin.error}`);
+      minStock = parsedMin.value;
+    }
     let cost: string | null = null;
     if (raw.cost.trim()) {
       const parsedCost = parseMoney(raw.cost);
@@ -164,7 +179,7 @@ export class ProductFormModal {
       presentation_id: raw.presentation_id ? Number(raw.presentation_id) : null,
       cost,
       tax_id: raw.tax_id ? Number(raw.tax_id) : null,
-      min_stock: raw.is_service ? 0 : Number(raw.min_stock ?? 0),
+      min_stock: raw.is_service ? '0' : minStock,
       is_active: raw.is_active === 'true',
       ...productFlags(this.product(), raw.is_service, raw.is_open_price),
     };
