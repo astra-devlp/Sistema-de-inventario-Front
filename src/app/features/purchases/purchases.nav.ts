@@ -18,3 +18,12 @@ export const ORDERS_NAV: NavGroup = {
   items: [],
   roles: [...STOCK_KEEPER_ROLES],
 };
+
+export const SUPPLIERS_NAV: NavGroup = {
+  id: 'suppliers',
+  label: 'Proveedores',
+  icon: 'id-card',
+  path: '/proveedores',
+  items: [],
+  roles: [...STOCK_KEEPER_ROLES],
+};

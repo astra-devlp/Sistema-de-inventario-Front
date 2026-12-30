@@ -67,6 +67,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/purchases/pages/orders/orders-page').then((m) => m.OrdersPage),
       },
       {
+        path: 'proveedores',
+        canActivate: [roleGuard(...STOCK_KEEPER_ROLES)],
+        loadComponent: () => import('./features/purchases/pages/suppliers/suppliers-page').then((m) => m.SuppliersPage),
+      },
+      {
         path: 'turno',
         canActivate: [roleGuard(...TILL_ROLES)],
         loadChildren: () => import('./features/cash-shift/shift.routes').then((m) => m.SHIFT_ROUTES),

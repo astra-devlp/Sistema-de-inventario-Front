@@ -1,0 +1,260 @@
+<app-page-header
+  title="Proveedores"
+  subtitle="Datos de cada proveedor, su plazo de pago y lo que se le debe por las compras recibidas."
+>
+  <div actions>
+    <button type="button" class="btn btn--primary" (click)="openNew()">Nuevo proveedor</button>
+  </div>
+</app-page-header>
+
+@if (error()) {
+  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
+}
+
+<section class="card">
+  <div class="toolbar">
+    <input
+      class="input"
+      type="search"
+      placeholder="Buscar por nombre o NIT"
+      aria-label="Buscar proveedor"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+  </div>
+  @if (loading()) {
+    <p class="hint p-4" role="status">Cargando proveedores…</p>
+  } @else if (rows().length === 0) {
+    <p class="hint p-4">No hay proveedores. Crea uno o regístralo al recibir una compra.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">Proveedores</caption>
+        <thead>
+          <tr>
+            <th scope="col">Proveedor</th>
+            <th scope="col">NIT</th>
+            <th scope="col">Teléfono</th>
+            <th scope="col">Plazo</th>
+            @if (seesMoney()) {
+              <th scope="col" class="text-right">Saldo por pagar</th>
+            }
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.supplier.id) {
+            <tr>
+              <td>{{ row.supplier.name }}</td>
+              <td>{{ row.supplier.tax_id || '—' }}</td>
+              <td>{{ row.supplier.phone || '—' }}</td>
+              <td>
+                @if ((row.supplier.payment_term_days ?? 0) === 0) {
+                  De contado
+                } @else {
+                  {{ row.supplier.payment_term_days }} días
+                }
+              </td>
+              @if (seesMoney()) {
+                <td class="text-right tabular-nums">{{ row.payable ? formatCop(row.payable.balance) : formatCop('0') }}</td>
+              }
+              <td class="text-right">
+                <button type="button" class="btn btn--ghost btn--sm" (click)="openEdit(row.supplier)">Editar</button>
+                @if (seesMoney()) {
+                  <button type="button" class="btn btn--outline btn--sm" (click)="openAccount(row.supplier)">Cuenta</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-modal [open]="editing() !== null" [title]="editing() === 'new' ? 'Nuevo proveedor' : 'Editar proveedor'" (closed)="editing.set(null)">
+  <form class="form-grid" (submit)="$event.preventDefault(); saveSupplier()">
+    @if (formError()) {
+      <p class="auth-error field--full" role="alert">{{ formError() }}</p>
+    }
+    <div class="field field--full">
+      <label class="label" for="sup-name">Nombre <span class="required">*</span></label>
+      <input id="sup-name" class="input" type="text" maxlength="200" [ngModel]="form().name" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('name', $event)" />
+    </div>
+    <div class="field">
+      <label class="label" for="sup-tax">NIT</label>
+      <input id="sup-tax" class="input" type="text" maxlength="30" [ngModel]="form().tax_id" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('tax_id', $event)" />
+    </div>
+    <div class="field">
+      <label class="label" for="sup-phone">Teléfono</label>
+      <input id="sup-phone" class="input" type="tel" maxlength="30" [ngModel]="form().phone" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('phone', $event)" />
+    </div>
+    <div class="field">
+      <label class="label" for="sup-email">Correo</label>
+      <input id="sup-email" class="input" type="email" maxlength="120" [ngModel]="form().email" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('email', $event)" />
+    </div>
+    <div class="field">
+      <label class="label" for="sup-term">Plazo de pago (días)</label>
+      <input id="sup-term" class="input" type="number" min="0" max="365" step="1" [ngModel]="form().payment_term_days" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('payment_term_days', ($event ?? '') + '')" aria-describedby="sup-term-hint" />
+      <span class="hint" id="sup-term-hint">0: de contado. Define cuándo vence cada compra.</span>
+    </div>
+    <div class="field field--full">
+      <label class="label" for="sup-address">Dirección</label>
+      <input id="sup-address" class="input" type="text" maxlength="200" [ngModel]="form().address" [ngModelOptions]="{ standalone: true }" (ngModelChange)="setField('address', $event)" />
+    </div>
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn btn--outline" (click)="editing.set(null)">Cancelar</button>
+    <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="saveSupplier()">{{ saving() ? 'Guardando…' : 'Guardar' }}</button>
+  </div>
+</app-modal>
+
+<app-modal [open]="account() !== null" [title]="'Cuenta de ' + (account()?.supplier?.name ?? '')" size="lg" (closed)="account.set(null)">
+  @if (account(); as acc) {
+    @if (accountError()) {
+      <p class="auth-error" role="alert">{{ accountError() }}</p>
+    }
+    @if (paidNotice()) {
+      <p class="acc-toast" role="status">
+        {{ paidNotice() }}
+        @if (paidNotice()?.includes('turno')) {
+          <a routerLink="/turno">Ir al turno</a>
+        }
+      </p>
+    }
+    <dl class="business-profile">
+      <div class="business-profile__item"><dt>Comprado</dt><dd>{{ formatCop(acc.purchased) }}</dd></div>
+      <div class="business-profile__item"><dt>Pagado</dt><dd>{{ formatCop(acc.paid) }}</dd></div>
+      <div class="business-profile__item"><dt>Saldo</dt><dd><strong>{{ formatCop(acc.balance) }}</strong></dd></div>
+      <div class="business-profile__item">
+        <dt>Vencido</dt>
+        <dd [class.text-danger]="acc.overdue !== '0.00' && acc.overdue !== '0'"><strong>{{ formatCop(acc.overdue) }}</strong></dd>
+      </div>
+    </dl>
+    @if (acc.uncosted_lines > 0) {
+      <p class="hint hint--warning" role="status">
+        Hay {{ acc.uncosted_lines }} renglones de compras sin costo: no suman a la deuda hasta tener su costo.
+      </p>
+    }
+
+    @if (canPay() && acc.balance !== '0.00' && acc.balance !== '0') {
+      @if (payOpen()) {
+        <form class="form-grid card p-4 my-3" (submit)="$event.preventDefault(); submitPayment()">
+          <h3 class="form-section-title field--full">Registrar pago</h3>
+          @if (payError()) {
+            <p class="auth-error field--full" role="alert">{{ payError() }}</p>
+          }
+          <div class="field">
+            <label class="label" for="pay-amount">Valor <span class="required">*</span></label>
+            <input id="pay-amount" class="input" type="text" inputmode="decimal" autocomplete="off" [ngModel]="payAmount()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="payAmount.set($event)" />
+            <span class="hint">No puede superar el saldo ({{ formatCop(acc.balance) }}).</span>
+          </div>
+          <div class="field">
+            <label class="label" for="pay-method">Medio</label>
+            <select id="pay-method" class="select" [ngModel]="payMethod()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="payMethod.set($event)">
+              @for (m of methods; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="label" for="pay-ref">Referencia</label>
+            <input id="pay-ref" class="input" type="text" maxlength="60" placeholder="Número de transferencia o cheque" [ngModel]="payReference()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="payReference.set($event)" />
+          </div>
+          <div class="field">
+            <label class="label" for="pay-date">Fecha del pago</label>
+            <input id="pay-date" class="input" type="date" [max]="today" [ngModel]="payDate()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="payDate.set($event)" />
+            <span class="hint">Vacía: hoy.</span>
+          </div>
+          <div class="field field--full">
+            <label class="label" for="pay-note">Nota</label>
+            <input id="pay-note" class="input" type="text" maxlength="300" [ngModel]="payNote()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="payNote.set($event)" />
+          </div>
+          <div class="field field--full flex gap-2">
+            <button type="submit" class="btn btn--primary" [disabled]="paying()">{{ paying() ? 'Registrando…' : 'Registrar pago' }}</button>
+            <button type="button" class="btn btn--ghost" (click)="payOpen.set(false)">Cancelar</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="btn btn--primary my-3" (click)="startPayment()">Registrar pago</button>
+      }
+    }
+
+    <h3 class="form-section-title">Compras</h3>
+    @if (acc.orders.length === 0) {
+      <p class="hint">Sin compras recibidas.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Compras del proveedor con su vencimiento</caption>
+          <thead>
+            <tr>
+              <th scope="col">Compra</th>
+              <th scope="col">Factura</th>
+              <th scope="col">Fecha</th>
+              <th scope="col" class="text-right">Total</th>
+              <th scope="col">Vence</th>
+              <th scope="col" class="text-right">Pendiente</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of acc.orders; track order.order_id) {
+              <tr [class.row--error]="order.overdue">
+                <td>#{{ order.order_id }}</td>
+                <td>{{ order.invoice || '—' }}</td>
+                <td>{{ order.created_at | date: 'dd/MM/yyyy' }}</td>
+                <td class="text-right tabular-nums">
+                  {{ formatCop(order.total) }}
+                  @if (order.uncosted_lines > 0) {
+                    <small class="hint">({{ order.uncosted_lines }} sin costo)</small>
+                  }
+                </td>
+                <td>
+                  {{ order.due_on | date: 'dd/MM/yyyy' }}
+                  @if (order.overdue) {
+                    <span class="badge badge--danger">Vencida</span>
+                  }
+                </td>
+                <td class="text-right tabular-nums">{{ formatCop(order.pending) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <h3 class="form-section-title">Pagos</h3>
+    @if (acc.payments.length === 0) {
+      <p class="hint">Sin pagos registrados.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Pagos al proveedor</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Medio</th>
+              <th scope="col">Referencia</th>
+              <th scope="col">Nota</th>
+              <th scope="col" class="text-right">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (payment of acc.payments; track payment.id) {
+              <tr>
+                <td>{{ payment.paid_on | date: 'dd/MM/yyyy' }}</td>
+                <td>{{ methodLabel(payment.method) }}</td>
+                <td>{{ payment.reference || '—' }}</td>
+                <td>{{ payment.note || '—' }}</td>
+                <td class="text-right tabular-nums">{{ formatCop(payment.amount) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+  <div modal-footer>
+    <button type="button" class="btn btn--outline" (click)="account.set(null)">Cerrar</button>
+  </div>
+</app-modal>
