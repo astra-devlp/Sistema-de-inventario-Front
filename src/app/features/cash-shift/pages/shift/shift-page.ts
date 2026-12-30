@@ -14,6 +14,7 @@ import { PageHeader } from '@shared/ui/page-header/page-header';
 import { OpenConflict, isNoCurrentShift, mergeShiftPages, openShiftConflict } from '../../shift-rules';
 import { ShiftApi } from '../../shift.api';
 import { Shift } from '../../shift.model';
+import { CashMovementsPanel } from './cash-movements-panel';
 import { CloseShiftModal, CloseTarget } from './close-shift-modal';
 import { ShiftResult } from './shift-result';
 
@@ -21,7 +22,7 @@ const PAGE_SIZE = 100;
 
 @Component({
   selector: 'app-shift-page',
-  imports: [DatePipe, FormsModule, PageHeader, Modal, CloseShiftModal, ShiftResult],
+  imports: [DatePipe, FormsModule, PageHeader, Modal, CloseShiftModal, ShiftResult, CashMovementsPanel],
   templateUrl: './shift-page.html',
 })
 export class ShiftPage {
@@ -80,6 +81,8 @@ export class ShiftPage {
   protected locationName(id: number): string {
     return this.locationNames().get(id) ?? `Sede ${id}`;
   }
+
+  protected readonly nameOf = (id: number): string => this.userName(id);
 
   protected userName(id: number, apiName?: string | null): string {
     return this.userNames().get(id) ?? apiName ?? `Usuario #${id}`;

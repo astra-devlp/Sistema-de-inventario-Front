@@ -7,6 +7,8 @@ import {
   MIDNIGHT_NOTE,
   OPEN_SHIFT_LABEL,
   bogotaToday,
+  cashMoved,
+  hasCashMovements,
   differenceLabel,
   isEmptyDay,
   isValidReportDate,
@@ -277,5 +279,51 @@ describe('reportErrorKind', () => {
     expect(reportErrorKind(http(0))).toBe('other');
     expect(reportErrorKind(http(500))).toBe('other');
     expect(reportErrorKind(new Error('x'))).toBe('other');
+  });
+});
+
+describe('entradas y salidas de efectivo en el informe', () => {
+  it('sin el campo (back anterior) quedan en cero y no se muestran', () => {
+    const mapped = mapDailyReport({
+      location_id: 1,
+      date: '2026-12-30',
+      timezone: 'America/Bogota',
+      closed_shifts_count: 0,
+      closed_shifts_difference: '0',
+      sales: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      voids: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      returns: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      net: { total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      registers: [],
+      shifts: [],
+    } as never);
+    expect(mapped.cash_movements?.net).toBe('0.00');
+    expect(hasCashMovements(mapped)).toBe(false);
+  });
+
+  it('el efectivo que se movió suma el neto con abonos y el neto de las entradas y salidas', () => {
+    const mapped = mapDailyReport({
+      location_id: 1,
+      date: '2026-12-30',
+      timezone: 'America/Bogota',
+      closed_shifts_count: 0,
+      closed_shifts_difference: '0',
+      sales: { count: 1, total: '1000', by_method: { efectivo: '1000', tarjeta: '0', transferencia: '0' } },
+      voids: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      returns: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      net: { total: '1000', by_method: { efectivo: '1000', tarjeta: '0', transferencia: '0' } },
+      net_with_collections: { total: '1500', by_method: { efectivo: '1500', tarjeta: '0', transferencia: '0' } },
+      cash_movements: {
+        ingresos: { count: 1, total: '200' },
+        retiros: { count: 1, total: '1000.50' },
+        gastos: { count: 0, total: '0' },
+        net: '-800.50',
+      },
+      registers: [],
+      shifts: [],
+    } as never);
+    expect(hasCashMovements(mapped)).toBe(true);
+    expect(mapped.cash_movements?.retiros).toEqual({ count: 1, total: '1000.50' });
+    expect(cashMoved(mapped)).toBe('699.50');
   });
 });

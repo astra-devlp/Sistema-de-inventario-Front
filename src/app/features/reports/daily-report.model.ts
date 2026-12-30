@@ -45,6 +45,20 @@ export interface Discounts {
   total: string;
 }
 
+export interface CountTotal {
+  count: number;
+  total: string;
+}
+
+/** Entradas y salidas de efectivo del turno que no son ventas ni abonos (sencillo, retiros, gastos menores). */
+export interface CashMovementsSummary {
+  ingresos: CountTotal;
+  retiros: CountTotal;
+  gastos: CountTotal;
+  /** Ingresos − retiros − gastos. */
+  net: string;
+}
+
 /**
  * Ventas, anulaciones, devoluciones y neto de un grupo: la sede, una caja o un turno. Los campos de abonos, IVA y
  * descuentos son opcionales para tolerar un back anterior; `mapDailyReport` los deja siempre presentes.
@@ -59,6 +73,7 @@ export interface ReportSection {
   net_with_collections?: Net;
   taxes?: TaxBreakdown[];
   discounts?: Discounts;
+  cash_movements?: CashMovementsSummary;
 }
 
 export interface RegisterReport extends ReportSection {

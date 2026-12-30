@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_URL } from '@core/api/api-url';
+import { CashMovement, CashMovementPayload } from './cash-movements';
 import { Shift, ShiftClosePayload, ShiftFilters, ShiftOpenPayload } from './shift.model';
 
 /** No hay PATCH ni DELETE: un turno se abre y se cierra una sola vez. */
@@ -31,5 +32,15 @@ export class ShiftApi {
 
   get(id: number): Observable<Shift> {
     return this.http.get<Shift>(`${API_URL}/cash-shifts/${id}`);
+  }
+
+  /** Entrada o salida de efectivo en mi turno abierto. Un reintento con la misma clave responde 200 con el mismo. */
+  registerMovement(payload: CashMovementPayload): Observable<CashMovement> {
+    return this.http.post<CashMovement>(`${API_URL}/cash-shifts/current/movements`, payload);
+  }
+
+  /** Movimientos de efectivo del turno, del más reciente al más antiguo y sin totales (cierre a ciegas). */
+  movements(shiftId: number): Observable<CashMovement[]> {
+    return this.http.get<CashMovement[]>(`${API_URL}/cash-shifts/${shiftId}/movements`);
   }
 }

@@ -1,0 +1,123 @@
+<section class="card mb-6" aria-labelledby="cm-title">
+  <div class="toolbar">
+    <h2 class="acc-panel__title" id="cm-title">Entradas y salidas de efectivo</h2>
+    @if (canRegister() && !formOpen()) {
+      <button type="button" class="btn btn--outline" (click)="openForm()">Entrada / salida de efectivo</button>
+    }
+  </div>
+  <div class="p-4 flex flex-col gap-4">
+    @if (saved()) {
+      <p class="acc-toast" role="status">{{ saved() }}</p>
+    }
+
+    @if (formOpen()) {
+      <form class="form-grid" (submit)="$event.preventDefault(); submit()">
+        @if (formError()) {
+          <p class="auth-error field--full" role="alert">{{ formError() }}</p>
+        }
+        <fieldset class="field field--full">
+          <legend class="label">Tipo <span class="required">*</span></legend>
+          <div class="flex flex-wrap gap-4">
+            @for (option of kinds; track option.value) {
+              <label class="inline-flex items-center gap-2 text-body-sm">
+                <input
+                  type="radio"
+                  name="cm-kind"
+                  [value]="option.value"
+                  [checked]="kind() === option.value"
+                  (change)="kind.set(option.value)"
+                />
+                {{ option.label }}
+              </label>
+            }
+          </div>
+          @for (option of kinds; track option.value) {
+            @if (option.value === kind()) {
+              <span class="hint">{{ option.hint }}</span>
+            }
+          }
+        </fieldset>
+        <div class="field">
+          <label class="label" for="cm-amount">Monto <span class="required">*</span></label>
+          <input
+            id="cm-amount"
+            class="input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [ngModel]="amount()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="amount.set($event)"
+          />
+          <span class="hint">Sin separadores de miles; hasta 2 decimales.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="cm-reason">Motivo <span class="required">*</span></label>
+          <input
+            id="cm-reason"
+            class="input"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            [ngModel]="reason()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="reason.set($event)"
+          />
+        </div>
+        <div class="field field--full flex gap-2">
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">{{ saving() ? 'Guardando…' : 'Registrar' }}</button>
+          <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
+        </div>
+        <p class="hint field--full">
+          No se edita ni se borra: si te equivocas, registra el movimiento contrario.
+        </p>
+      </form>
+    }
+
+    @if (loadError()) {
+      <p class="auth-error" role="alert">{{ loadError() }}</p>
+    } @else if (movements().length === 0) {
+      <p class="hint">Este turno no tiene entradas ni salidas de efectivo.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Entradas y salidas de efectivo del turno, de la más reciente a la más antigua</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hora</th>
+              <th scope="col">Tipo</th>
+              <th scope="col" class="text-right">Monto</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Registró</th>
+              <th scope="col">Autorizó</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (movement of movements(); track movement.id) {
+              <tr>
+                <td>{{ movement.created_at | date: 'dd/MM HH:mm' }}</td>
+                <td>{{ kindLabel(movement.kind) }}</td>
+                <td class="text-right tabular-nums" [class.text-error]="isOutflow(movement.kind)">
+                  {{ isOutflow(movement.kind) ? '−' : '+' }}{{ formatCop(movement.amount) }}
+                </td>
+                <td>{{ movement.reason }}</td>
+                <td>{{ selfName(movement.user_id) }}</td>
+                <td>{{ movement.authorized_by_user_id === null ? '—' : selfName(movement.authorized_by_user_id) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</section>
+
+<app-auth-dialog
+  [open]="authOpen()"
+  who="supervisor"
+  [error]="authError()"
+  [busy]="saving()"
+  [lockedUntil]="lockedUntil()"
+  (submitted)="authorize($event)"
+  (closed)="closeAuth()"
+/>

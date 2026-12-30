@@ -75,6 +75,44 @@
   <p class="hint report__note">{{ collectionsNote }}</p>
 }
 
+@if (hasCashMovements(section()) && section().cash_movements; as moves) {
+  <div class="table-wrap">
+    <table class="table report__table">
+      <caption class="sr-only">Entradas y salidas de efectivo{{ caption() ? ' · ' + caption() : '' }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Concepto</th>
+          <th scope="col" class="report__num">Cant.</th>
+          <th scope="col" class="report__num">Efectivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Entradas</th>
+          <td class="report__num">{{ moves.ingresos.count }}</td>
+          <td class="report__num">{{ formatCop(moves.ingresos.total) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Retiros</th>
+          <td class="report__num">{{ moves.retiros.count }}</td>
+          <td class="report__num">−{{ formatCop(moves.retiros.total) }}</td>
+        </tr>
+        <tr>
+          <th scope="row">Gastos menores</th>
+          <td class="report__num">{{ moves.gastos.count }}</td>
+          <td class="report__num">−{{ formatCop(moves.gastos.total) }}</td>
+        </tr>
+        <tr class="report__net">
+          <th scope="row">Efectivo que se movió en la caja</th>
+          <td class="report__num"></td>
+          <td class="report__num">{{ formatCop(cashMoved(section())) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint report__note">{{ cashMovementsNote }}</p>
+}
+
 @if (section().taxes; as taxes) {
   @if (taxes.length > 0) {
     <div class="table-wrap">

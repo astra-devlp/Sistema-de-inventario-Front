@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { isPlanExpired } from '@core/api/api-error';
+import { centsToMoney, moneyToCents } from '@features/sales/sale-math';
 import {
+  CashMovementsSummary,
   Collections,
+  CountTotal,
   DailyReport,
   Discounts,
   Flow,
@@ -104,6 +107,39 @@ function discounts(raw: Partial<Discounts> | undefined): Discounts {
   return { lines: count(raw?.lines), gift_lines: count(raw?.gift_lines), total: money(raw?.total) };
 }
 
+function countTotal(raw: Partial<CountTotal> | undefined): CountTotal {
+  return { count: count(raw?.count), total: money(raw?.total) };
+}
+
+function cashMovements(raw: Partial<CashMovementsSummary> | undefined): CashMovementsSummary {
+  return {
+    ingresos: countTotal(raw?.ingresos),
+    retiros: countTotal(raw?.retiros),
+    gastos: countTotal(raw?.gastos),
+    net: money(raw?.net),
+  };
+}
+
+/** Centavos de un monto que puede venir negativo (el neto del día lo es a veces). */
+function signedCents(value: string): bigint {
+  const text = value.trim();
+  return text.startsWith('-') ? -moneyToCents(text.slice(1)) : moneyToCents(text);
+}
+
+/** Efectivo que se movió en la caja: ventas, devoluciones y abonos en efectivo + entradas − retiros − gastos. */
+export function cashMoved(section: ReportSection): string {
+  const base = (section.net_with_collections ?? section.net).by_method.efectivo;
+  return centsToMoney(signedCents(base) + signedCents(section.cash_movements?.net ?? '0'));
+}
+
+export function hasCashMovements(section: ReportSection): boolean {
+  const m = section.cash_movements;
+  return !!m && m.ingresos.count + m.retiros.count + m.gastos.count > 0;
+}
+
+export const CASH_MOVEMENTS_NOTE =
+  'Esperado al cerrar = base + ventas en efectivo − anuladas − devoluciones + abonos + entradas − retiros − gastos.';
+
 function section(raw: Partial<ReportSection>): ReportSection {
   return {
     sales: flow(raw.sales),
@@ -114,6 +150,7 @@ function section(raw: Partial<ReportSection>): ReportSection {
     net_with_collections: net(raw.net_with_collections ?? raw.net),
     taxes: (raw.taxes ?? []).map(tax),
     discounts: discounts(raw.discounts),
+    cash_movements: cashMovements(raw.cash_movements),
   };
 }
 
@@ -129,7 +166,8 @@ export function hasExtras(section: ReportSection): boolean {
   return (
     (section.collections?.count ?? 0) > 0 ||
     (section.taxes?.length ?? 0) > 0 ||
-    (section.discounts?.lines ?? 0) > 0
+    (section.discounts?.lines ?? 0) > 0 ||
+    hasCashMovements(section)
   );
 }
 

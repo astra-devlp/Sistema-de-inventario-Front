@@ -1,7 +1,16 @@
 import { Component, input } from '@angular/core';
 import { formatCop } from '@core/money/money';
 import { ReportSection } from '../../daily-report.model';
-import { COLLECTIONS_NOTE, DISCOUNTS_NOTE, METHODS, METHOD_LABELS, taxLabel } from '../../daily-report';
+import {
+  CASH_MOVEMENTS_NOTE,
+  COLLECTIONS_NOTE,
+  DISCOUNTS_NOTE,
+  METHODS,
+  METHOD_LABELS,
+  cashMoved,
+  hasCashMovements,
+  taxLabel,
+} from '../../daily-report';
 
 /** Ventas, anulaciones, devoluciones, neto, abonos, IVA por tarifa y descuentos de un grupo (la sede, una caja o un turno). */
 @Component({
@@ -18,4 +27,7 @@ export class ReportSectionTable {
   protected readonly taxLabel = taxLabel;
   protected readonly collectionsNote = COLLECTIONS_NOTE;
   protected readonly discountsNote = DISCOUNTS_NOTE;
+  protected readonly cashMovementsNote = CASH_MOVEMENTS_NOTE;
+  protected readonly cashMoved = cashMoved;
+  protected readonly hasCashMovements = hasCashMovements;
 }

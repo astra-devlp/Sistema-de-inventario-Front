@@ -39,6 +39,7 @@
       </dl>
     </div>
   </section>
+  <app-cash-movements-panel [shiftId]="shift.id" [canRegister]="true" [userName]="nameOf" />
 } @else if (withoutLocation()) {
   <p class="auth-error" role="status">{{ noLocationMessage }}</p>
 } @else {
@@ -180,6 +181,7 @@
         esperado no se muestra hasta el cierre.
       </p>
     }
+    <app-cash-movements-panel [shiftId]="shift.id" [userName]="nameOf" />
   }
   <div modal-footer>
     <button type="button" class="btn btn--outline" (click)="detail.set(null)">Cerrar</button>
