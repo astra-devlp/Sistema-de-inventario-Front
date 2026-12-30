@@ -10,6 +10,11 @@ import type { Tax } from '@features/products/catalog.model';
 import { Icon } from '@shared/ui/icon/icon';
 import {
   DianApi,
+  TAX_RESPONSIBILITIES,
+  guidError,
+  healthSummary,
+  pinError,
+  toggleResponsibility,
   EMPTY_RESOLUTION,
   issuerError,
   issuerFromConfig,
@@ -48,6 +53,9 @@ export class SettingsPage {
   private readonly dianApi = inject(DianApi);
   private readonly current = readSettings();
   private serverDian: DianConfig | null = null;
+  protected readonly taxResponsibilities = TAX_RESPONSIBILITIES;
+  /** Si el servidor ya tiene el PIN y la clave técnica (nunca vuelven: el campo vacío los conserva). */
+  protected readonly dianSecrets = signal({ pin: false, technicalKey: false });
   protected readonly dianResolution = signal<DianResolutionForm>({ ...EMPTY_RESOLUTION });
   /** `null` mientras el back no entregue los datos del emisor. */
   protected readonly dianIssuer = signal<DianIssuerForm | null>(null);
@@ -215,6 +223,7 @@ export class SettingsPage {
     this.serverDian = cfg;
     this.dianResolution.set(resolutionFromConfig(cfg));
     this.dianIssuer.set(issuerFromConfig(cfg));
+    this.dianSecrets.set({ pin: !!cfg.software_pin_configured, technicalKey: !!cfg.technical_key_configured });
     this.dianNumbering.set({
       next: cfg.next_invoice_number ?? null,
       remaining: cfg.remaining_invoice_numbers ?? null,
@@ -228,7 +237,8 @@ export class SettingsPage {
         connected: cfg.enabled && !!cfg.service_url_configured,
         nit: cfg.nit ?? '',
         softwareId: cfg.software_id ?? '',
-        softwarePin: cfg.software_pin ?? '',
+        // El PIN no vuelve del servidor; el campo vacío lo conserva.
+        softwarePin: '',
         environment: cfg.environment,
       },
     }));
@@ -293,6 +303,12 @@ export class SettingsPage {
     this.dianIssuer.update((current) => (current ? { ...current, ...partial } : current));
   }
 
+  protected toggleResponsibility(code: string): void {
+    this.dianIssuer.update((current) =>
+      current?.taxResponsibilities ? { ...current, taxResponsibilities: toggleResponsibility(current.taxResponsibilities, code) } : current,
+    );
+  }
+
   protected patchDian(partial: Partial<DevicesConfig['dian']>): void {
     this.devices.update((current) => ({
       ...current,
@@ -345,12 +361,16 @@ export class SettingsPage {
       return;
     }
     const issuer = this.dianIssuer();
-    const invalid = issuer && issuerError(issuer);
+    const dian = this.devices().dian;
+    const invalid =
+      (issuer && issuerError(issuer)) ||
+      guidError('El Software ID', dian.softwareId) ||
+      guidError('El TestSetId', this.dianResolution().testSetId) ||
+      pinError(dian.softwarePin);
     if (invalid) {
       this.flash(invalid);
       return;
     }
-    const dian = this.devices().dian;
     const payload = {
       enabled: dian.connected,
       environment: dian.environment,
@@ -365,13 +385,16 @@ export class SettingsPage {
       next: (cfg) => {
         this.applyServerDian(cfg);
         this.persistDevices();
-        const reach =
-          cfg.service_reachable === true
-            ? `Servicio ${cfg.service_mode ?? 'dian'} reachable.`
-            : cfg.service_url_configured
-              ? 'URL del servicio configurada; comprueba que Dian-Facturacion esté en marcha.'
-              : 'Define DIAN_SERVICE_URL en el back.';
-        this.flash(`Config DIAN guardada en servidor. ${reach}`);
+        if (!cfg.service_url_configured) {
+          this.flash('Config DIAN guardada. Falta DIAN_SERVICE_URL en el servidor para conectar con la DIAN.');
+          return;
+        }
+        // Probar la conexión al guardar: así se sabe enseguida si el servicio responde y qué le falta.
+        this.flash('Config DIAN guardada. Probando la conexión…');
+        this.dianApi.health().subscribe({
+          next: (body) => this.flash(`Config DIAN guardada. ${healthSummary(body)}`),
+          error: (err: unknown) => this.flash(httpErrorMessage(err, 'Config DIAN guardada, pero el servicio de facturación no respondió')),
+        });
       },
       error: (err: unknown) => {
         this.flash(httpErrorMessage(err, 'No se pudo guardar DIAN en el servidor'));

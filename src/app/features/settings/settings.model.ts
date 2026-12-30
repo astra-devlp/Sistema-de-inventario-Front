@@ -105,7 +105,7 @@ export function readDevices(): DevicesConfig {
       barcode: { ...base.barcode, ...parsed.barcode },
       scale: { ...base.scale, ...parsed.scale },
       printer: { ...base.printer, ...parsed.printer },
-      dian: { ...base.dian, ...parsed.dian },
+      dian: { ...base.dian, ...parsed.dian, softwarePin: '' },
     };
   } catch {
     return structuredClone(DEFAULT_DEVICES);
@@ -113,7 +113,8 @@ export function readDevices(): DevicesConfig {
 }
 
 export function writeDevices(devices: DevicesConfig): void {
-  localStorage.setItem(DEVICES_KEY, JSON.stringify(devices));
+  // El PIN del software es un secreto: vive en el servidor, nunca en el navegador.
+  localStorage.setItem(DEVICES_KEY, JSON.stringify({ ...devices, dian: { ...devices.dian, softwarePin: '' } }));
 }
 
 export function readTicket(): TicketTemplate {

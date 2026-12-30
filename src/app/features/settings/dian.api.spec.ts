@@ -2,7 +2,11 @@ import {
   EMPTY_RESOLUTION,
   issuerError,
   issuerFromConfig,
+  guidError,
+  healthSummary,
   issuerPayload,
+  pinError,
+  toggleResponsibility,
   resolutionFromConfig,
   resolutionPayload,
   type DianConfig,
@@ -54,10 +58,10 @@ describe('datos del emisor DIAN', () => {
     tax_responsibilities: ['O-13', 'O-15'],
     credit_term_days: 30,
   } as unknown as DianConfig;
-  const empty = { cityCode: '', taxRegime: '', organizationType: '', email: '' };
+  const empty = { cityCode: '', taxRegime: '', organizationType: '', email: '', taxResponsibilities: null, creditTermDays: null };
 
   it('lee lo guardado y deja vacío lo que falta', () => {
-    expect(issuerFromConfig(server)).toEqual({ ...empty, cityCode: '11001', organizationType: '1' });
+    expect(issuerFromConfig(server)).toEqual({ ...empty, cityCode: '11001', organizationType: '1', taxResponsibilities: ['O-13', 'O-15'], creditTermDays: '30' });
   });
 
   it('con un back que no los entrega no hay formulario ni campos que enviar', () => {
@@ -66,8 +70,9 @@ describe('datos del emisor DIAN', () => {
     expect(issuerPayload(null, old)).toEqual({});
   });
 
-  it('manda los vacíos como null y no borra los datos fiscales que la pantalla no edita', () => {
-    expect(issuerPayload({ ...empty, cityCode: ' 05001 ', email: ' a@b.co ' }, server)).toEqual({
+  it('manda los vacíos como null y los datos fiscales editados', () => {
+    const form = { ...empty, cityCode: ' 05001 ', email: ' a@b.co ', taxResponsibilities: ['O-13', 'O-15'], creditTermDays: '30' };
+    expect(issuerPayload(form, server)).toEqual({
       city_code: '05001',
       tax_regime: null,
       organization_type: null,
@@ -86,5 +91,37 @@ describe('datos del emisor DIAN', () => {
     expect(issuerError(empty)).toBeNull();
     expect(issuerError({ ...empty, cityCode: '110' })).toContain('DANE');
     expect(issuerError({ ...empty, email: 'sin-arroba' })).toContain('correo');
+  });
+});
+
+describe('datos fiscales, secretos y conexión DIAN', () => {
+  it('R-99-PN va sola', () => {
+    expect(toggleResponsibility(['O-13'], 'O-15')).toEqual(['O-13', 'O-15']);
+    expect(toggleResponsibility(['O-13', 'O-15'], 'R-99-PN')).toEqual(['R-99-PN']);
+    expect(toggleResponsibility(['R-99-PN'], 'O-47')).toEqual(['O-47']);
+    expect(toggleResponsibility(['O-47'], 'O-47')).toEqual([]);
+  });
+
+  it('el plazo de crédito vacío se manda null y fuera de rango no pasa', () => {
+    const base = { cityCode: '', taxRegime: '', organizationType: '', email: '', taxResponsibilities: [], creditTermDays: '' };
+    expect(issuerPayload(base, {} as DianConfig)).toMatchObject({ tax_responsibilities: [], credit_term_days: null });
+    expect(issuerError({ ...base, creditTermDays: '0' })).toContain('plazo');
+    expect(issuerError({ ...base, creditTermDays: '3651' })).toContain('plazo');
+  });
+
+  it('valida los GUID del portal y el PIN', () => {
+    expect(guidError('El Software ID', '')).toBeNull();
+    expect(guidError('El Software ID', '1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f')).toBeNull();
+    expect(guidError('El Software ID', 'abc')).toContain('Software ID');
+    expect(pinError('12 34')).toContain('PIN');
+  });
+
+  it('la clave técnica guardada no vuelve al formulario', () => {
+    expect(resolutionFromConfig({ technical_key: null, technical_key_configured: true } as DianConfig).technicalKey).toBe('');
+  });
+
+  it('resume la salud del servicio', () => {
+    expect(healthSummary({ mode: 'stub' })).toContain('modo prueba');
+    expect(healthSummary({ mode: 'live', missing: ['certificado'] })).toBe('Conexión con la DIAN: en vivo. Le falta: certificado.');
   });
 });
