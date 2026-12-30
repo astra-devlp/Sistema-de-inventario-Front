@@ -1,6 +1,7 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { DianAlertsBadge } from '@features/dian/dian-alerts-badge';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { PLATFORM_ROLE, WAREHOUSE_ROLE, userContextLabel } from '@core/auth/auth.model';
+import { COMPANY_ADMIN_ROLE, PLATFORM_ROLE, WAREHOUSE_ROLE, userContextLabel } from '@core/auth/auth.model';
 import { AuthService } from '@core/auth/auth.service';
 import { NAV_GROUPS, UPCOMING_NAV, navGroupsForRole } from '@core/navigation/nav.config';
 import type { NavGroup } from '@core/navigation/nav.model';
@@ -23,6 +24,7 @@ export class MainLayout {
   private readonly registersApi = inject(CashRegistersApi);
   private readonly productsApi = inject(ProductsApi);
   protected readonly theme = inject(ThemeService);
+  protected readonly dianBadge = inject(DianAlertsBadge);
 
   protected readonly upcoming = UPCOMING_NAV;
   protected readonly platformRole = PLATFORM_ROLE;
@@ -46,6 +48,7 @@ export class MainLayout {
       this.productsApi.list({ query: '', categoryId: null, isActive: null }).subscribe({ error: () => undefined });
       this.productsApi.list({ query: '', categoryId: null, isActive: true }).subscribe({ error: () => undefined });
     }
+    if (user?.role === COMPANY_ADMIN_ROLE) this.dianBadge.start(inject(DestroyRef));
   }
 
   protected homePath(): string {

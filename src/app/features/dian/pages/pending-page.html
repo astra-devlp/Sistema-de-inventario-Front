@@ -1,0 +1,60 @@
+<app-page-header title="Facturación electrónica" subtitle="Documentos que no se pudieron transmitir: se reintentan solos durante 48 horas.">
+  <div actions>
+    <button type="button" class="btn btn--primary" [disabled]="busy() || rows().length === 0" (click)="retry()">Reintentar ahora</button>
+  </div>
+</app-page-header>
+<app-dian-tabs />
+
+@if (error()) {
+  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="acc-toast mb-4" role="status">{{ notice() }}</p>
+}
+
+<section class="card">
+  @if (loading()) {
+    <p class="hint p-4" role="status">Cargando…</p>
+  } @else if (rows().length === 0) {
+    <p class="hint p-4">No hay documentos pendientes de transmisión.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">Documentos pendientes de transmisión a la DIAN</caption>
+        <thead>
+          <tr>
+            <th scope="col">Documento</th>
+            <th scope="col">Valor</th>
+            <th scope="col">Intentos</th>
+            <th scope="col">Próximo intento</th>
+            <th scope="col">Plazo (48 h)</th>
+            <th scope="col">Último error</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of rows(); track $index) {
+            <tr [class.row--error]="doc.overdue">
+              <td>
+                {{ docLabel(doc.document_type) }} {{ doc.document_number }}
+                @if (doc.sale_id) {
+                  <a class="hint" routerLink="/venta/historial" [queryParams]="{ venta: doc.sale_id }">Ver venta</a>
+                }
+              </td>
+              <td>{{ doc.payable ? formatCop(doc.payable) : '—' }}</td>
+              <td>{{ doc.transmission_attempts ?? 0 }}</td>
+              <td>{{ doc.next_attempt_at ? (doc.next_attempt_at | date: 'dd/MM HH:mm' : bogota) : '—' }}</td>
+              <td>
+                @if (doc.overdue) {
+                  <span class="badge badge--danger">Vencido</span>
+                } @else {
+                  {{ doc.transmission_deadline_at ? (doc.transmission_deadline_at | date: 'dd/MM HH:mm' : bogota) : '—' }}
+                }
+              </td>
+              <td>{{ doc.last_error || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

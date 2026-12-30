@@ -1,0 +1,123 @@
+<app-page-header title="Facturación electrónica" subtitle="Rangos de numeración autorizados por la DIAN. La factura sale del rango vigente más antiguo que tenga números." />
+<app-dian-tabs />
+
+@if (error()) {
+  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="acc-toast mb-4" role="status">{{ notice() }}</p>
+}
+
+@if (data(); as d) {
+  @for (alert of d.alerts; track $index) {
+    <p class="hint hint--warning mb-2" role="status">
+      {{ alert.message }}
+      @if (alert.next_range_ready) {
+        Ya hay otro rango registrado para seguir.
+      }
+    </p>
+  }
+  <section class="card mb-6">
+    @if (d.ranges.length === 0) {
+      <p class="hint p-4">Sin rangos registrados: se usa la resolución de la configuración DIAN.</p>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Rangos de numeración</caption>
+          <thead>
+            <tr>
+              <th scope="col">Prefijo</th>
+              <th scope="col">Rango</th>
+              <th scope="col">Resolución</th>
+              <th scope="col">Vigencia</th>
+              <th scope="col">Próximo</th>
+              <th scope="col">Quedan</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (range of d.ranges; track range.id) {
+              <tr>
+                <td>{{ range.prefix }}</td>
+                <td>{{ range.range_from }}–{{ range.range_to }}</td>
+                <td>{{ range.resolution_number }}</td>
+                <td>
+                  {{ range.valid_from }} a {{ range.valid_to }}
+                  <small class="hint">{{ range.days_left >= 0 ? range.days_left + ' días' : 'vencido' }}</small>
+                </td>
+                <td>{{ range.next_number }}</td>
+                <td>{{ range.remaining }}</td>
+                <td>
+                  <span class="badge" [class.badge--success]="range.status === 'vigente'" [class.badge--danger]="range.status === 'vencido' || range.status === 'agotado'" [class.badge--info]="range.status === 'por_empezar'">
+                    {{ statusLabels[range.status] ?? range.status }}
+                  </span>
+                  @if (range.in_use) {
+                    <span class="badge badge--info">En uso</span>
+                  }
+                </td>
+                <td>
+                  @if (range.last_number === null) {
+                    <button type="button" class="btn btn--ghost btn--sm" (click)="removing.set(range)">Borrar</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (loading()) {
+  <p class="hint" role="status">Cargando…</p>
+}
+
+<section class="card cfg-panel">
+  <h2 class="acc-panel__title">Registrar un rango</h2>
+  <p class="hint">Copia los datos de la resolución de numeración que te dio la DIAN. Solo se borra un rango del que no haya salido ninguna factura.</p>
+  @if (formError()) {
+    <p class="auth-error" role="alert">{{ formError() }}</p>
+  }
+  <form class="form-grid" (submit)="$event.preventDefault(); save()">
+    <div class="field">
+      <label class="label" for="r-prefix">Prefijo</label>
+      <input id="r-prefix" class="input" name="prefix" maxlength="4" [(ngModel)]="form.prefix" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-resolution">Número de resolución</label>
+      <input id="r-resolution" class="input" name="resolution" inputmode="numeric" maxlength="14" [(ngModel)]="form.resolution_number" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-from">Desde el número</label>
+      <input id="r-from" class="input" name="from" inputmode="numeric" [(ngModel)]="form.range_from" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-to">Hasta el número</label>
+      <input id="r-to" class="input" name="to" inputmode="numeric" [(ngModel)]="form.range_to" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-valid-from">Vigente desde</label>
+      <input id="r-valid-from" class="input" name="validFrom" type="date" [(ngModel)]="form.valid_from" />
+    </div>
+    <div class="field">
+      <label class="label" for="r-valid-to">Vigente hasta</label>
+      <input id="r-valid-to" class="input" name="validTo" type="date" [(ngModel)]="form.valid_to" />
+    </div>
+    <div class="field field--full">
+      <label class="label" for="r-key">Clave técnica</label>
+      <input id="r-key" class="input" name="technicalKey" autocomplete="off" [(ngModel)]="form.technical_key" />
+      <span class="hint">No se vuelve a mostrar después de guardarla.</span>
+    </div>
+    <div class="field field--full">
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">Registrar rango</button>
+    </div>
+  </form>
+</section>
+
+<app-confirm-modal
+  [open]="removing() !== null"
+  title="Borrar rango"
+  [message]="'¿Borrar el rango ' + (removing()?.prefix ?? '') + ' ' + (removing()?.range_from ?? '') + '–' + (removing()?.range_to ?? '') + '?'"
+  (closed)="removing.set(null)"
+  (confirmed)="remove()"
+/>

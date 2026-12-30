@@ -115,6 +115,9 @@
           >
             <app-icon [name]="group.icon" />
             <span class="sidebar__label">{{ group.label }}</span>
+            @if (group.id === 'dian' && dianBadge.count() > 0) {
+              <span class="badge badge--danger" [attr.aria-label]="dianBadge.count() + ' alertas de facturación'">{{ dianBadge.count() }}</span>
+            }
           </a>
         } @else {
           <button

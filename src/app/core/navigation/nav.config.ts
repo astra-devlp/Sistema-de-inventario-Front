@@ -1,6 +1,7 @@
 import { CUSTOMERS_NAV } from '@features/customers/customers.nav';
 import { DATA_EXPORT_NAV } from '@features/data-export/data-export.nav';
 import { DASHBOARD_NAV } from '@features/dashboard/dashboard.nav';
+import { DIAN_NAV } from '@features/dian/dian.nav';
 import { LOCATIONS_NAV } from '@features/locations/locations.nav';
 import {
   PLATFORM_COMPANIES_NAV,
@@ -37,6 +38,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { ...BUSINESS_REPORTS_NAV, section: 'Empresa' },
   { ...LOCATIONS_NAV, section: 'Empresa' },
   { ...USERS_NAV, section: 'Empresa' },
+  { ...DIAN_NAV, section: 'Empresa' },
   { ...DATA_EXPORT_NAV, section: 'Empresa' },
 ];
 

@@ -19,7 +19,7 @@ describe('menú por rol', () => {
   });
 
   it('el Administrador de la empresa ve Productos, Informe diario, Clientes, Sedes y Usuarios', () => {
-    expect(ids('Administrador')).toEqual(['dashboard', 'sales', 'shift', 'products', 'stock', 'purchases', 'orders', 'suppliers', 'customers', 'reports', 'business', 'locations', 'users', 'data-export']);
+    expect(ids('Administrador')).toEqual(['dashboard', 'sales', 'shift', 'products', 'stock', 'purchases', 'orders', 'suppliers', 'customers', 'reports', 'business', 'locations', 'users', 'dian', 'data-export']);
   });
 
   it('el Supervisor ve el Informe diario pero no Usuarios ni Plataforma', () => {

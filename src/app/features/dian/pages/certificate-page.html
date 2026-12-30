@@ -1,0 +1,59 @@
+<app-page-header title="Facturación electrónica" subtitle="Certificado de firma digital con el que se firman tus facturas." />
+<app-dian-tabs />
+
+@if (error()) {
+  <p class="auth-error mb-4" role="alert">{{ error() }}</p>
+}
+@if (notice()) {
+  <p class="acc-toast mb-4" role="status">{{ notice() }}</p>
+}
+
+@if (certificate(); as c) {
+  <section class="card cfg-panel mb-6">
+    <h2 class="acc-panel__title">
+      Certificado actual
+      <span class="badge" [class.badge--success]="c.status === 'vigente'" [class.badge--danger]="c.status !== 'vigente'">
+        {{ c.status === 'vigente' ? 'Vigente' : 'Vencido' }}
+      </span>
+    </h2>
+    <dl class="business-profile">
+      <dt>Titular</dt><dd>{{ c.subject }}</dd>
+      <dt>Expedido por</dt><dd>{{ c.issuer }}</dd>
+      <dt>Vigencia</dt>
+      <dd>
+        {{ c.not_before | date: 'dd/MM/yyyy' : bogota }} a {{ c.not_after | date: 'dd/MM/yyyy' : bogota }}
+        ({{ c.days_left >= 0 ? 'quedan ' + c.days_left + ' días' : 'vencido' }})
+      </dd>
+      <dt>NIT del titular</dt>
+      <dd>
+        {{ c.holder_nit ?? 'No lo trae' }}
+        @if (c.nit_verified === true) {
+          <span class="badge badge--success">Coincide con la empresa</span>
+        } @else if (c.nit_verified === false) {
+          <span class="badge badge--danger">No coincide con la empresa</span>
+        }
+      </dd>
+      <dt>Serial</dt><dd>{{ c.serial_number }}</dd>
+    </dl>
+  </section>
+} @else if (missing()) {
+  <p class="hint hint--warning mb-4">Aún no hay certificado: sin él las facturas no se firman.</p>
+}
+
+<section class="card cfg-panel">
+  <h2 class="acc-panel__title">{{ certificate() ? 'Reemplazar el certificado' : 'Subir el certificado' }}</h2>
+  <p class="hint">Archivo .p12 o .pfx de hasta 64 KB. Ni el archivo ni la contraseña se guardan en este navegador.</p>
+  <form class="form-grid" (submit)="$event.preventDefault(); upload()">
+    <div class="field">
+      <label class="label" for="cert-file">Archivo</label>
+      <input id="cert-file" #certFile class="input" type="file" accept=".p12,.pfx" />
+    </div>
+    <div class="field">
+      <label class="label" for="cert-password">Contraseña</label>
+      <input id="cert-password" #certPassword class="input" type="password" autocomplete="off" />
+    </div>
+    <div class="field field--full">
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">Guardar certificado</button>
+    </div>
+  </form>
+</section>

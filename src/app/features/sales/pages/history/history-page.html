@@ -78,9 +78,10 @@
   }
 </section>
 
-<app-modal [open]="reprint() !== null" title="Recibo" size="sm" (closed)="reprint.set(null)">
+<app-modal [open]="reprint() !== null" title="Recibo" size="lg" (closed)="reprint.set(null)">
   @if (reprint(); as sale) {
-    <app-receipt [sale]="sale" />
+    <app-receipt [sale]="sale" [invoice]="invoice()" />
+    <app-sale-detail [sale]="sale" (changed)="reprint.set($event)" (invoiceChanged)="invoice.set($event)" />
   }
   <div modal-footer>
     <button type="button" class="btn btn--outline" (click)="reprint.set(null)">Cerrar</button>

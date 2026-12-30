@@ -9,13 +9,16 @@ import { Modal } from '@shared/ui/modal/modal';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { Sale, SaleSummary } from '../../sale.model';
 import { SalesApi } from '../../sales.api';
+import { ActivatedRoute } from '@angular/router';
+import { DianDocument } from '../../dian-documents';
 import { Receipt } from '../sale/receipt';
+import { SaleDetail } from '../sale/sale-detail';
 
 const PAGE = 50;
 
 @Component({
   selector: 'app-history-page',
-  imports: [DatePipe, PageHeader, Icon, Modal, Receipt],
+  imports: [DatePipe, PageHeader, Icon, Modal, Receipt, SaleDetail],
   templateUrl: './history-page.html',
 })
 export class HistoryPage {
@@ -39,8 +42,12 @@ export class HistoryPage {
   protected readonly error = signal<string | null>(null);
   protected readonly reprint = signal<Sale | null>(null);
   protected readonly reprintError = signal<string | null>(null);
+  protected readonly invoice = signal<DianDocument | null>(null);
 
   constructor() {
+    // `?venta=<id>`: abre esa venta (lo usan las alertas de la facturación electrónica).
+    const saleId = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('venta'));
+    if (Number.isInteger(saleId) && saleId > 0) this.openReceipt({ id: saleId });
     this.locationsApi.list().subscribe({ next: (locations) => this.locations.set(locations) });
     this.registersApi.list().subscribe({ next: (registers) => this.registers.set(registers) });
     this.load();
@@ -106,8 +113,9 @@ export class HistoryPage {
     this.load(this.offset() + PAGE);
   }
 
-  protected openReceipt(row: SaleSummary): void {
+  protected openReceipt(row: Pick<SaleSummary, 'id'>): void {
     this.reprintError.set(null);
+    this.invoice.set(null);
     this.api.getSale(row.id).subscribe({
       next: (sale) => this.reprint.set(sale),
       error: (err: unknown) => this.reprintError.set(httpErrorMessage(err, 'No se pudo abrir el recibo')),
