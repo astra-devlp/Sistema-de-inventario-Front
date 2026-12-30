@@ -37,3 +37,12 @@ export const PLATFORM_TAXES_NAV: NavGroup = {
   items: [],
   roles: [PLATFORM_ROLE],
 };
+
+export const PLATFORM_DIAN_NAV: NavGroup = {
+  id: 'platform-dian',
+  label: 'Facturación electrónica',
+  icon: 'alert',
+  path: '/plataforma/facturacion',
+  items: [],
+  roles: [PLATFORM_ROLE],
+};

@@ -15,6 +15,7 @@ describe('menú por rol', () => {
       'platform-ledger',
       'platform-units',
       'platform-taxes',
+      'platform-dian',
     ]);
   });
 

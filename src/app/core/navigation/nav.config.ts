@@ -5,6 +5,7 @@ import { DIAN_NAV } from '@features/dian/dian.nav';
 import { LOCATIONS_NAV } from '@features/locations/locations.nav';
 import {
   PLATFORM_COMPANIES_NAV,
+  PLATFORM_DIAN_NAV,
   PLATFORM_LEDGER_NAV,
   PLATFORM_TAXES_NAV,
   PLATFORM_UNITS_NAV,
@@ -25,6 +26,7 @@ export const NAV_GROUPS: NavGroup[] = [
   PLATFORM_LEDGER_NAV,
   PLATFORM_UNITS_NAV,
   PLATFORM_TAXES_NAV,
+  PLATFORM_DIAN_NAV,
   { ...DASHBOARD_NAV, section: 'Operación' },
   { ...SALES_NAV, section: 'Operación' },
   { ...SHIFT_NAV, section: 'Operación' },

@@ -15,6 +15,10 @@ export const PLATFORM_ROUTES: Routes = [
     loadComponent: () => import('./units-page').then((m) => m.PlatformUnitsPage),
   },
   {
+    path: 'facturacion',
+    loadComponent: () => import('./dian-alerts-page').then((m) => m.PlatformDianAlertsPage),
+  },
+  {
     path: 'iva',
     loadComponent: () => import('./taxes-page').then((m) => m.PlatformTaxesPage),
   },
