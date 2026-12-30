@@ -8,6 +8,7 @@ import {
   OPEN_SHIFT_LABEL,
   bogotaToday,
   cashMoved,
+  hasCashRounding,
   hasCashMovements,
   differenceLabel,
   isEmptyDay,
@@ -325,5 +326,31 @@ describe('entradas y salidas de efectivo en el informe', () => {
     expect(hasCashMovements(mapped)).toBe(true);
     expect(mapped.cash_movements?.retiros).toEqual({ count: 1, total: '1000.50' });
     expect(cashMoved(mapped)).toBe('699.50');
+  });
+
+  it('el redondeo del efectivo se muestra aparte y entra al efectivo que se movió', () => {
+    const mapped = mapDailyReport({
+      location_id: 1,
+      date: '2026-12-30',
+      timezone: 'America/Bogota',
+      closed_shifts_count: 0,
+      closed_shifts_difference: '0',
+      sales: { count: 2, total: '2150', by_method: { efectivo: '2150', tarjeta: '0', transferencia: '0' } },
+      voids: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      returns: { count: 0, total: '0', by_method: { efectivo: '0', tarjeta: '0', transferencia: '0' } },
+      net: { total: '2150', by_method: { efectivo: '2150', tarjeta: '0', transferencia: '0' } },
+      cash_rounding: { sales_count: 2, sales: '-100', voids_count: 1, voids: '-50', net: '-50' },
+      registers: [],
+      shifts: [],
+    } as never);
+    expect(mapped.cash_rounding).toEqual({ sales_count: 2, sales: '-100.00', voids_count: 1, voids: '-50.00', net: '-50.00' });
+    expect(hasCashRounding(mapped)).toBe(true);
+    expect(hasExtras(mapped)).toBe(true);
+    expect(cashMoved(mapped)).toBe('2100.00');
+  });
+
+  it('un back sin redondeo no muestra la tabla', () => {
+    const mapped = mapDailyReport({ location_id: 1, date: '2026-12-30', registers: [], shifts: [] } as never);
+    expect(hasCashRounding(mapped)).toBe(false);
   });
 });

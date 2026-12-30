@@ -3,6 +3,7 @@ import { isPlanExpired } from '@core/api/api-error';
 import { centsToMoney, moneyToCents } from '@features/sales/sale-math';
 import {
   CashMovementsSummary,
+  CashRoundingSummary,
   Collections,
   CountTotal,
   DailyReport,
@@ -120,17 +121,41 @@ function cashMovements(raw: Partial<CashMovementsSummary> | undefined): CashMove
   };
 }
 
+function cashRounding(raw: Partial<CashRoundingSummary> | undefined): CashRoundingSummary {
+  return {
+    sales_count: count(raw?.sales_count),
+    sales: money(raw?.sales),
+    voids_count: count(raw?.voids_count),
+    voids: money(raw?.voids),
+    net: money(raw?.net),
+  };
+}
+
 /** Centavos de un monto que puede venir negativo (el neto del día lo es a veces). */
 function signedCents(value: string): bigint {
   const text = value.trim();
   return text.startsWith('-') ? -moneyToCents(text.slice(1)) : moneyToCents(text);
 }
 
-/** Efectivo que se movió en la caja: ventas, devoluciones y abonos en efectivo + entradas − retiros − gastos. */
+/**
+ * Efectivo que se movió en la caja: ventas, devoluciones y abonos en efectivo + el redondeo del efectivo (≤ 0) +
+ * entradas − retiros − gastos.
+ */
 export function cashMoved(section: ReportSection): string {
   const base = (section.net_with_collections ?? section.net).by_method.efectivo;
-  return centsToMoney(signedCents(base) + signedCents(section.cash_movements?.net ?? '0'));
+  return centsToMoney(
+    signedCents(base) + signedCents(section.cash_rounding?.net ?? '0') + signedCents(section.cash_movements?.net ?? '0'),
+  );
 }
+
+/** Hubo ventas o anulaciones con redondeo del efectivo. */
+export function hasCashRounding(section: ReportSection): boolean {
+  const r = section.cash_rounding;
+  return !!r && r.sales_count + r.voids_count > 0;
+}
+
+export const CASH_ROUNDING_NOTE =
+  'Redondeo del efectivo: lo que se dejó de cobrar al redondear los pagos en efectivo. Ya está dentro de la diferencia del cierre; el total y el IVA no cambian.';
 
 export function hasCashMovements(section: ReportSection): boolean {
   const m = section.cash_movements;
@@ -151,6 +176,7 @@ function section(raw: Partial<ReportSection>): ReportSection {
     taxes: (raw.taxes ?? []).map(tax),
     discounts: discounts(raw.discounts),
     cash_movements: cashMovements(raw.cash_movements),
+    cash_rounding: cashRounding(raw.cash_rounding),
   };
 }
 
@@ -167,7 +193,8 @@ export function hasExtras(section: ReportSection): boolean {
     (section.collections?.count ?? 0) > 0 ||
     (section.taxes?.length ?? 0) > 0 ||
     (section.discounts?.lines ?? 0) > 0 ||
-    hasCashMovements(section)
+    hasCashMovements(section) ||
+    hasCashRounding(section)
   );
 }
 

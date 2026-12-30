@@ -75,6 +75,41 @@
   <p class="hint report__note">{{ collectionsNote }}</p>
 }
 
+@if (hasCashRounding(section()) && section().cash_rounding; as rounding) {
+  <div class="table-wrap">
+    <table class="table report__table">
+      <caption class="sr-only">Redondeo del efectivo{{ caption() ? ' · ' + caption() : '' }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Redondeo del efectivo</th>
+          <th scope="col" class="report__num">Cant.</th>
+          <th scope="col" class="report__num">Valor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">En ventas</th>
+          <td class="report__num">{{ rounding.sales_count }}</td>
+          <td class="report__num">{{ formatCop(rounding.sales) }}</td>
+        </tr>
+        @if (rounding.voids_count > 0) {
+          <tr>
+            <th scope="row">Devuelto en anulaciones</th>
+            <td class="report__num">{{ rounding.voids_count }}</td>
+            <td class="report__num">{{ formatCop(rounding.voids) }}</td>
+          </tr>
+        }
+        <tr class="report__net">
+          <th scope="row">Redondeo del efectivo</th>
+          <td class="report__num"></td>
+          <td class="report__num">{{ formatCop(rounding.net) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="hint report__note">{{ cashRoundingNote }}</p>
+}
+
 @if (hasCashMovements(section()) && section().cash_movements; as moves) {
   <div class="table-wrap">
     <table class="table report__table">

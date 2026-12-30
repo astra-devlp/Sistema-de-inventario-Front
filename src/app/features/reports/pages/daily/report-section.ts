@@ -3,12 +3,14 @@ import { formatCop } from '@core/money/money';
 import { ReportSection } from '../../daily-report.model';
 import {
   CASH_MOVEMENTS_NOTE,
+  CASH_ROUNDING_NOTE,
   COLLECTIONS_NOTE,
   DISCOUNTS_NOTE,
   METHODS,
   METHOD_LABELS,
   cashMoved,
   hasCashMovements,
+  hasCashRounding,
   taxLabel,
 } from '../../daily-report';
 
@@ -30,4 +32,6 @@ export class ReportSectionTable {
   protected readonly cashMovementsNote = CASH_MOVEMENTS_NOTE;
   protected readonly cashMoved = cashMoved;
   protected readonly hasCashMovements = hasCashMovements;
+  protected readonly hasCashRounding = hasCashRounding;
+  protected readonly cashRoundingNote = CASH_ROUNDING_NOTE;
 }
