@@ -1,4 +1,5 @@
 import {
+  needsOpenPrice,
   CartLine,
   addProduct,
   cartPreviewTotal,
@@ -175,5 +176,30 @@ describe('descuentos del renglón', () => {
     const row: CartLine = { ...line(product(1, '1000.00'), '1'), discount: { kind: 'amount', value: '1500' } };
     expect(lineDiscountError(row)).toContain('supera');
     expect(lineDiscountError({ ...row, discount: { kind: 'amount', value: '500' } })).toBeNull();
+  });
+});
+
+describe('precio abierto y servicios en el carrito', () => {
+  const open = { id: 7, name: 'Varios', sku: 'VAR', barcode: null, brand: null, unit_id: 1, tax_id: null, price_with_tax: '0.00', is_open_price: true };
+
+  it('pide el precio y no se vende por presentación', () => {
+    expect(needsOpenPrice(open)).toBe(true);
+    expect(addProduct([], open, 'Cantidad').ok).toBe(false);
+    const pres = { id: 1, name: 'Caja', factor: 10, price_with_tax: '100.00' };
+    expect(addProduct([], open, 'Cantidad', pres).ok).toBe(false);
+  });
+
+  it('el mismo producto a otro precio es otro renglón; al mismo precio suma', () => {
+    const first = addProduct([], open, 'Cantidad', undefined, '5000.00');
+    if (!first.ok) throw new Error(first.error);
+    expect(linePrice(first.lines[0])).toBe('5000.00');
+    const same = addProduct(first.lines, open, 'Cantidad', undefined, '5000.00');
+    if (!same.ok) throw new Error(same.error);
+    expect(same.lines.length).toBe(1);
+    expect(same.lines[0].quantity).toBe('2');
+    const other = addProduct(same.lines, open, 'Cantidad', undefined, '7000.00');
+    if (!other.ok) throw new Error(other.error);
+    expect(other.lines.length).toBe(2);
+    expect(cartPreviewTotal(other.lines)).toBe('17000.00');
   });
 });

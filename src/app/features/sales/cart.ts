@@ -14,19 +14,28 @@ export interface CartLine {
   presentation?: PresentationRef;
   /** Descuento u obsequio del renglón. */
   discount?: LineDiscountInput;
+  /** Precio por unidad con IVA que digitó la caja (producto de precio abierto). */
+  openPrice?: string;
 }
 
 /** Lo que el carrito recuerda de una presentación. */
 export type PresentationRef = Pick<PosPresentation, 'id' | 'name' | 'factor' | 'price_with_tax'>;
 
 /** Identidad de un renglón: producto y presentación (la unidad y una caja del mismo producto son dos renglones). */
-export function lineKey(line: { product: { id: number }; presentation?: { id: number } | null }): string {
+export function lineKey(line: { product: { id: number }; presentation?: { id: number } | null; openPrice?: string }): string {
+  // Precio abierto: el mismo producto a otro precio es otro renglón.
+  if (line.openPrice) return `${line.product.id}@${line.openPrice}`;
   return line.presentation ? `${line.product.id}:${line.presentation.id}` : `${line.product.id}`;
 }
 
 /** Precio con IVA de la unidad de venta: el de la presentación si la hay. */
-export function linePrice(line: Pick<CartLine, 'product' | 'presentation'>): string {
-  return line.presentation?.price_with_tax ?? line.product.price_with_tax;
+export function linePrice(line: Pick<CartLine, 'product' | 'presentation' | 'openPrice'>): string {
+  return line.openPrice ?? line.presentation?.price_with_tax ?? line.product.price_with_tax;
+}
+
+/** El producto pide el precio en la caja antes de agregarlo (precio abierto y sin presentación). */
+export function needsOpenPrice(product: PosProduct, presentation?: PresentationRef): boolean {
+  return product.is_open_price === true && !presentation;
 }
 
 export type CartResult = { ok: true; lines: CartLine[] } | { ok: false; error: string };
@@ -54,17 +63,35 @@ export function validateLineQuantity(
  * Agrega una unidad del producto (o una presentación): si ya está en el carrito suma 1 a su renglón. Un renglón por
  * producto y presentación.
  */
-export function addProduct(lines: CartLine[], product: PosProduct, unitType: UnitType | null, presentation?: PresentationRef): CartResult {
-  const price = presentation?.price_with_tax ?? product.price_with_tax;
+export function addProduct(
+  lines: CartLine[],
+  product: PosProduct,
+  unitType: UnitType | null,
+  presentation?: PresentationRef,
+  openPrice?: string,
+): CartResult {
+  if (product.is_open_price && presentation) {
+    return { ok: false, error: `«${product.name}» es de precio abierto: se vende por unidad, no por presentación` };
+  }
+  if (product.is_open_price && !openPrice) {
+    return { ok: false, error: `«${product.name}» es de precio abierto: escribe su precio` };
+  }
+  const price = openPrice ?? presentation?.price_with_tax ?? product.price_with_tax;
   if (!hasSellablePrice(price)) {
     return { ok: false, error: `«${product.name}» no tiene precio: ponle un precio antes de venderlo` };
   }
-  const candidate = { product, presentation };
+  const candidate = { product, presentation, openPrice };
   const key = lineKey(candidate);
   const index = lines.findIndex((line) => lineKey(line) === key);
   if (index === -1) {
     if (lines.length >= MAX_LINES) return { ok: false, error: `El carrito admite como máximo ${MAX_LINES} renglones` };
-    const added: CartLine = { product, quantity: '1', unitType, ...(presentation ? { presentation } : {}) };
+    const added: CartLine = {
+      product,
+      quantity: '1',
+      unitType,
+      ...(presentation ? { presentation } : {}),
+      ...(openPrice ? { openPrice } : {}),
+    };
     return { ok: true, lines: [...lines, added] };
   }
   const quantity = addQuantity(lines[index].quantity, '1');

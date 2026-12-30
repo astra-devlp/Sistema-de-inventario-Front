@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import { formatCop } from '@core/money/money';
 import { formatQuantity } from '../../../stock/quantity';
-import { PaymentMethod } from '../../sale-math';
+import { PaymentMethod, addMoney } from '../../sale-math';
 import { DianDocument, isTrialDocument } from '../../dian-documents';
 import { qrPath } from '../../qr-path';
 import { Sale, SaleLine } from '../../sale.model';
@@ -41,6 +41,13 @@ export class Receipt {
   protected readonly invoiceQr = computed(() => qrPath(this.invoice()?.qr_url ?? ''));
   protected readonly issuerName = computed(() => this.issuer()?.legal_name || this.issuer()?.name || null);
   protected readonly issuerPlace = computed(() => [this.issuer()?.address, this.issuer()?.city].filter(Boolean).join(' · '));
+  /** Con redondeo del efectivo: la línea «Redondeo» y el efectivo cobrado (pago en efectivo + redondeo). */
+  protected readonly cashRounding = computed(() => {
+    const rounding = this.sale().cash_rounding;
+    const cash = this.sale().payments.find((p) => p.method === 'efectivo');
+    if (!rounding || !/[1-9]/.test(rounding) || !cash) return null;
+    return { rounding, charged: addMoney(cash.amount, rounding) };
+  });
   protected readonly hasSaleDiscount = computed(() => Number(this.sale().discount_total ?? 0) > 0);
   protected readonly trialInvoice = computed(() => {
     const invoice = this.invoice();

@@ -52,10 +52,14 @@ export function savePendingCharge(payload: SaleCreatePayload, userId: number, no
       ...(i.discount_percent !== undefined ? { discount_percent: i.discount_percent } : {}),
       ...(i.discount_amount !== undefined ? { discount_amount: i.discount_amount } : {}),
       ...(i.gift ? { gift: true } : {}),
+      ...(i.unit_price !== undefined ? { unit_price: i.unit_price } : {}),
     })),
-    payments: payload.payments.map((p) =>
-      p.reference ? { method: p.method, amount: p.amount, reference: p.reference } : { method: p.method, amount: p.amount },
-    ),
+    payments: payload.payments.map((p) => ({
+      method: p.method,
+      amount: p.amount,
+      ...(p.reference ? { reference: p.reference } : {}),
+      ...(p.card_type ? { card_type: p.card_type } : {}),
+    })),
     customer_id: payload.customer_id,
     user_id: userId,
     saved_at: now.toISOString(),

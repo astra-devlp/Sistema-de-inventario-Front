@@ -29,6 +29,13 @@
         [value]="display(card())" (input)="typeMoney('card', $event)" />
       <input class="input" type="text" maxlength="100" autocomplete="off" placeholder="Referencia (opcional)"
         aria-label="Referencia de tarjeta" [ngModel]="cardRef()" (ngModelChange)="cardRef.set($event)" />
+      @if (card()) {
+        <select class="select" aria-label="Tipo de tarjeta" [ngModel]="cardType()" (ngModelChange)="cardType.set($event)">
+          <option value="">Tipo de tarjeta (opcional)</option>
+          <option value="credito">Crédito</option>
+          <option value="debito">Débito</option>
+        </select>
+      }
     </div>
 
     <div class="field">
@@ -49,6 +56,12 @@
 
   @if (problem()) {
     <p class="hint hint--warning" role="status">{{ problem() }}</p>
+  }
+  @if (roundedDue(); as rounded) {
+    <p class="hint" role="status">
+      Redondeo del efectivo: faltaban {{ formatCop(rounded.exact) }} y se cobran
+      {{ formatCop(cashCharged(rounded.exact, rounded.rounding)) }} (el total de la venta no cambia).
+    </p>
   }
   @if (change() !== null) {
     <p class="charge__change" role="status">Vuelto: <strong>{{ formatCop(change()) }}</strong></p>

@@ -3,7 +3,8 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
-import { formatCop } from '@core/money/money';
+import { formatCop, parseMoney } from '@core/money/money';
+import { Modal } from '@shared/ui/modal/modal';
 import { Shift } from '@features/cash-shift/shift.model';
 import { formatQuantity } from '../../../stock/quantity';
 import { shortageLines } from '../../../stock/stock-errors';
@@ -18,6 +19,7 @@ import {
   lineDiscountError,
   lineKey,
   linePrice,
+  needsOpenPrice,
   removeLine,
   setLineDiscount,
   setLineQuantity,
@@ -39,7 +41,7 @@ import { SaleDetail } from './sale-detail';
 
 @Component({
   selector: 'app-sale-page',
-  imports: [DatePipe, FormsModule, PageHeader, ChargeModal, Receipt, ConfirmModal, SaleDetail, AuthDialog],
+  imports: [DatePipe, FormsModule, PageHeader, ChargeModal, Receipt, ConfirmModal, SaleDetail, AuthDialog, Modal],
   providers: [SaleFacade],
   templateUrl: './sale-page.html',
 })
@@ -261,8 +263,35 @@ export class SalePage {
     this.focusSearch();
   }
 
-  private add(product: PosProduct, presentation?: PresentationRef): void {
-    const result = addProduct(this.lines(), product, this.unitTypeOf(product), presentation);
+  /** Producto de precio abierto esperando que la caja digite su precio. */
+  protected readonly openPriceFor = signal<PosProduct | null>(null);
+  protected readonly openPriceValue = signal('');
+  protected readonly openPriceError = signal<string | null>(null);
+
+  protected confirmOpenPrice(): void {
+    const product = this.openPriceFor();
+    if (!product) return;
+    const parsed = parseMoney(this.openPriceValue());
+    if (!parsed.ok) return this.openPriceError.set(parsed.error);
+    if (/^0+\.00$/.test(parsed.value)) return this.openPriceError.set('El precio debe ser mayor que cero');
+    this.openPriceFor.set(null);
+    this.add(product, undefined, parsed.value);
+    this.focusSearch();
+  }
+
+  protected cancelOpenPrice(): void {
+    this.openPriceFor.set(null);
+    this.focusSearch();
+  }
+
+  private add(product: PosProduct, presentation?: PresentationRef, openPrice?: string): void {
+    if (!openPrice && needsOpenPrice(product, presentation)) {
+      this.openPriceValue.set('');
+      this.openPriceError.set(null);
+      this.openPriceFor.set(product);
+      return;
+    }
+    const result = addProduct(this.lines(), product, this.unitTypeOf(product), presentation, openPrice);
     if (!result.ok) {
       this.notice.set(result.error);
       return;
@@ -420,6 +449,7 @@ export class SalePage {
       quantity: line.quantity,
       ...(imei ? { imei } : {}),
       ...(line.presentation ? { presentation_id: line.presentation.id } : {}),
+      ...(line.openPrice ? { unit_price: line.openPrice } : {}),
       ...(discount?.kind === 'percent' ? { discount_percent: discount.value } : {}),
       ...(discount?.kind === 'amount' ? { discount_amount: discount.value } : {}),
       ...(discount?.kind === 'gift' ? { gift: true } : {}),

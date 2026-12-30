@@ -25,6 +25,10 @@ export interface PosProduct {
   presentation?: PosPresentation;
   /** Solo viene si el producto tiene presentaciones vendibles, de menor a mayor factor. */
   presentations?: PosPresentation[];
+  /** Servicio: se vende sin control de stock (no se muestra ni limita la cantidad). */
+  is_service?: boolean;
+  /** Precio abierto («varios»): la caja digita el precio por unidad con IVA. */
+  is_open_price?: boolean;
 }
 
 export type MatchKind = 'code' | 'sku' | 'name' | 'none';
@@ -46,12 +50,18 @@ export interface SaleItemPayload {
   discount_percent?: string;
   discount_amount?: string;
   gift?: boolean;
+  /** Solo para un producto de precio abierto (y para él obligatorio): precio por unidad con IVA. */
+  unit_price?: string;
 }
+
+/** Tipo de la tarjeta, para la factura electrónica; sin él la factura dice «otro». Solo con `tarjeta`. */
+export type CardType = 'credito' | 'debito';
 
 export interface SalePaymentPayload {
   method: PaymentMethod;
   amount: string;
   reference?: string;
+  card_type?: CardType;
 }
 
 /** Cuerpo cerrado de `POST /sales`: sin precios, totales, sede ni caja. */
@@ -113,6 +123,7 @@ export interface SalePayment {
   /** Efectivo entregado por el cliente. */
   received: string | null;
   reference: string | null;
+  card_type?: CardType | null;
   /** Ya devuelto por este medio: se puede devolver `amount − refunded_amount`. */
   refunded_amount: string;
 }
@@ -141,6 +152,8 @@ export interface Sale {
   tax_total: string;
   total: string;
   change_amount: string;
+  /** Redondeo del efectivo (0 o negativo). Efectivo cobrado = pago en efectivo + este valor. */
+  cash_rounding?: string;
   taxes: TaxSummary[];
   /** Suma de descuentos y obsequios, con IVA. */
   discount_total?: string;

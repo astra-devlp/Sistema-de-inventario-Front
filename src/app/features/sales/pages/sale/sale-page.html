@@ -61,7 +61,12 @@
                   <span>{{ p.name }} <small>({{ p.sku }})</small></span>
                   <span>
                     {{ formatCop(p.price_with_tax) }}
-                    @if (p.stock !== undefined) {
+                    @if (p.is_open_price) {
+                      <small> · precio abierto</small>
+                    }
+                    @if (p.is_service) {
+                      <small> · servicio</small>
+                    } @else if (p.stock !== undefined) {
                       <small> · stock {{ formatQuantity(p.stock) }} und</small>
                     }
                   </span>
@@ -126,7 +131,10 @@
                         @if (line.presentation; as pres) {
                           <small class="hint">{{ pres.name }}: {{ pres.factor }} und por presentación (el stock baja {{ pres.factor }} por cada una)</small>
                         }
-                        @if (line.product.stock !== undefined) {
+                        @if (line.openPrice) {
+                          <small class="hint">Precio digitado en la caja</small>
+                        }
+                        @if (!line.product.is_service && line.product.stock !== undefined) {
                           <small class="hint">Stock en la sede: {{ formatQuantity(line.product.stock) }} (informativo)</small>
                         }
                         @if (rowErrors().get(i); as e) {
@@ -222,8 +230,33 @@
 
   <app-auth-dialog [open]="authOpen()" who="supervisor" [error]="authError()" [busy]="charging()"
     [lockedUntil]="authLockedUntil()"
-    notice="Hay un descuento mayor al permitido o un obsequio: lo autoriza un Supervisor de la sede o un Administrador."
+    notice="Hay un descuento mayor al permitido, un obsequio o un precio digitado por debajo del de lista: lo autoriza un Supervisor de la sede o un Administrador."
     (submitted)="authorize($event)" (closed)="cancelAuthorization()" />
+
+  <app-modal [open]="openPriceFor() !== null" title="Precio del producto" size="sm" (closed)="cancelOpenPrice()">
+    @if (openPriceFor(); as product) {
+      <form class="form-grid" (submit)="$event.preventDefault(); confirmOpenPrice()">
+        <p class="hint field--full">
+          «{{ product.name }}» es de precio abierto: escribe el precio por unidad, con IVA.
+          @if (product.price_with_tax !== '0.00' && product.price_with_tax !== '0') {
+            Precio de referencia: {{ formatCop(product.price_with_tax) }}; por debajo cuenta como descuento.
+          }
+        </p>
+        @if (openPriceError()) {
+          <p class="auth-error field--full" role="alert">{{ openPriceError() }}</p>
+        }
+        <div class="field field--full">
+          <label class="label" for="sale-open-price">Precio por unidad con IVA</label>
+          <input id="sale-open-price" class="input" type="text" inputmode="decimal" autocomplete="off" autofocus
+            [ngModel]="openPriceValue()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="openPriceValue.set($event)" />
+        </div>
+      </form>
+    }
+    <div modal-footer>
+      <button type="button" class="btn btn--outline" (click)="cancelOpenPrice()">Cancelar</button>
+      <button type="button" class="btn btn--primary" (click)="confirmOpenPrice()">Agregar</button>
+    </div>
+  </app-modal>
 
   <app-charge-modal [open]="chargeOpen()" [total]="total()" [busy]="charging()" [error]="chargeError()"
     (closed)="closeCharge()" (confirm)="charge($event)" />

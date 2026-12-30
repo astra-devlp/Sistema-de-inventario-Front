@@ -139,3 +139,15 @@ describe('newIdempotencyKey', () => {
     expect(newIdempotencyKey()).not.toBe(key);
   });
 });
+
+describe('huella con precio abierto y tipo de tarjeta', () => {
+  it('el precio digitado y el tipo de tarjeta cambian la huella; 5000 y 5000.00 son lo mismo', () => {
+    const base = { items: [{ product_id: 1, quantity: '1' }], payments: [{ method: 'tarjeta' as const, amount: '5000' }], customer_id: null };
+    const open = { ...base, items: [{ product_id: 1, quantity: '1', unit_price: '5000' }] };
+    expect(requestFingerprint(open)).not.toBe(requestFingerprint(base));
+    expect(requestFingerprint(open)).toBe(requestFingerprint({ ...base, items: [{ product_id: 1, quantity: '1', unit_price: '5000.00' }] }));
+    expect(requestFingerprint({ ...base, payments: [{ method: 'tarjeta', amount: '5000', card_type: 'debito' }] })).not.toBe(
+      requestFingerprint(base),
+    );
+  });
+});

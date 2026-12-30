@@ -1,12 +1,12 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { httpErrorMessage } from '@core/auth/auth.service';
+import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
 import { formatCop, moneyInputDisplay, moneyInputValue, parseMoney } from '@core/money/money';
 import { CustomersApi } from '@features/customers/customers.api';
 import { Customer, DOCUMENT_TYPES, DocumentTypeOption, NIT_CODE } from '@features/customers/customers.model';
 import { Modal } from '@shared/ui/modal/modal';
-import { PaymentInput, PaymentMethod, remainingForCash, settlePayments } from '../../sale-math';
-import { SalePaymentPayload } from '../../sale.model';
+import { PaymentInput, PaymentMethod, addMoney, remainingForCash, settlePayments } from '../../sale-math';
+import { CardType, SalePaymentPayload } from '../../sale.model';
 
 export interface ChargeRequest {
   payments: SalePaymentPayload[];
@@ -27,6 +27,9 @@ export const BILLS = ['5000', '10000', '20000', '50000', '100000'];
 })
 export class ChargeModal {
   private readonly customersApi = inject(CustomersApi);
+  private readonly auth = inject(AuthService);
+  /** Redondeo del efectivo de la empresa (`null`: sin redondeo). */
+  protected readonly cashRounding = computed(() => this.auth.company()?.cash_rounding ?? null);
 
   readonly open = input(false);
   readonly total = input('0.00');
@@ -47,6 +50,8 @@ export class ChargeModal {
   protected readonly credit = signal('');
   protected readonly cardRef = signal('');
   protected readonly transferRef = signal('');
+  /** Crédito o débito, para la factura electrónica (opcional). */
+  protected readonly cardType = signal<CardType | ''>('');
 
   protected readonly customer = signal<Customer | null>(null);
   protected readonly customerQuery = signal('');
@@ -77,7 +82,10 @@ export class ChargeModal {
 
   protected readonly entered = computed(() => this.payments().length > 0);
   protected readonly settle = computed(() =>
-    settlePayments(this.total(), this.payments(), { hasCustomer: this.customer() !== null }),
+    settlePayments(this.total(), this.payments(), {
+      hasCustomer: this.customer() !== null,
+      cashRounding: this.cashRounding(),
+    }),
   );
   protected readonly problem = computed(() => {
     const result = this.settle();
@@ -86,6 +94,13 @@ export class ChargeModal {
   protected readonly change = computed(() => {
     const result = this.settle();
     return result.ok ? result.change : null;
+  });
+  /** Lo que se cobra en efectivo con el redondeo, si cambia algo (para avisarlo en el cobro). */
+  protected readonly roundedDue = computed(() => {
+    const result = this.settle();
+    if (!result.ok || !result.rounding) return null;
+    const cash = result.applied.find((p) => p.method === 'efectivo');
+    return cash ? { exact: cash.amount, rounding: result.rounding } : null;
   });
   protected readonly canConfirm = computed(() => this.settle().ok && !this.busy());
 
@@ -106,11 +121,16 @@ export class ChargeModal {
     this.credit.set('');
     this.cardRef.set('');
     this.transferRef.set('');
+    this.cardType.set('');
     this.customer.set(null);
     this.customerQuery.set('');
     this.customerResults.set([]);
     this.customerError.set(null);
     this.showNewCustomer.set(false);
+  }
+
+  protected cashCharged(exact: string, rounding: string): string {
+    return addMoney(exact, rounding);
   }
 
   protected display(clean: string): string {
@@ -132,7 +152,7 @@ export class ChargeModal {
   /** «Exacto»: el efectivo cubre lo que falta tras tarjeta y transferencia. */
   protected exact(): void {
     const others = [this.card(), this.transfer(), this.credit()].map((v) => parseMoney(v)).flatMap((r) => (r.ok ? [r.value] : []));
-    const remaining = remainingForCash(this.total(), others);
+    const remaining = remainingForCash(this.total(), others, this.cashRounding());
     this.cash.set(remaining === '0.00' ? '' : remaining.replace(/\.00$/, ''));
   }
 
@@ -197,7 +217,13 @@ export class ChargeModal {
     const payments: SalePaymentPayload[] = this.payments().map((payment) => {
       const reference =
         payment.method === 'tarjeta' ? this.cardRef().trim() : payment.method === 'transferencia' ? this.transferRef().trim() : '';
-      return reference ? { method: payment.method, amount: payment.amount, reference } : { method: payment.method, amount: payment.amount };
+      const cardType = payment.method === 'tarjeta' ? this.cardType() : '';
+      return {
+        method: payment.method,
+        amount: payment.amount,
+        ...(reference ? { reference } : {}),
+        ...(cardType ? { card_type: cardType } : {}),
+      };
     });
     this.confirm.emit({ payments, customerId: this.customer()?.id ?? null });
   }

@@ -141,7 +141,7 @@ export interface AppliedPayment {
 }
 
 export type SettleResult =
-  | { ok: true; applied: AppliedPayment[]; change: string }
+  | { ok: true; applied: AppliedPayment[]; change: string; /** Redondeo del efectivo (0 o negativo), como `cash_rounding` de la venta. */ rounding?: string }
   | { ok: false; error: string };
 
 /**
@@ -149,7 +149,22 @@ export type SettleResult =
  * valor y juntas no pueden superar el total; el efectivo cubre lo que falta y el resto es el vuelto. A crédito,
  * hace falta un cliente (el back responde 422 sin él).
  */
-export function settlePayments(total: string, payments: PaymentInput[], options: { hasCustomer?: boolean } = {}): SettleResult {
+/**
+ * Efectivo que se cobra por `dueCents` con el redondeo de la empresa (`rounded_cash` del back): hacia abajo al múltiplo
+ * de `step` pesos, a favor del cliente. Sin redondeo, o si quedaría en cero, lo exacto.
+ */
+export function roundedCashCents(dueCents: bigint, step: number | null | undefined): bigint {
+  if (!step) return dueCents;
+  const unit = BigInt(step) * 100n;
+  const rounded = (dueCents / unit) * unit;
+  return rounded > 0n ? rounded : dueCents;
+}
+
+export function settlePayments(
+  total: string,
+  payments: PaymentInput[],
+  options: { hasCustomer?: boolean; cashRounding?: number | null } = {},
+): SettleResult {
   const totalCents = moneyToCents(total);
   const methods = payments.map((p) => p.method);
   if (new Set(methods).size !== methods.length) return { ok: false, error: 'Cada medio de pago puede venir una sola vez' };
@@ -200,19 +215,31 @@ export function settlePayments(total: string, payments: PaymentInput[], options:
   if (remaining === 0n) {
     return { ok: false, error: 'La venta ya está cubierta con tarjeta y transferencia: no se recibe efectivo' };
   }
-  if (cash < remaining) {
+  // Con redondeo se cobra lo que falta redondeado hacia abajo; lo aplicado sigue siendo lo exacto (suma el total).
+  const charged = roundedCashCents(remaining, options.cashRounding);
+  if (cash < charged) {
     return {
       ok: false,
-      error: `El efectivo recibido (${centsToMoney(cash)}) no cubre lo que falta por pagar (${centsToMoney(remaining)}): faltan ${centsToMoney(remaining - cash)}`,
+      error: `El efectivo recibido (${centsToMoney(cash)}) no cubre lo que falta por pagar (${centsToMoney(charged)}): faltan ${centsToMoney(charged - cash)}`,
     };
   }
   applied.push({ method: 'efectivo', amount: centsToMoney(remaining), received: centsToMoney(cash) });
-  return { ok: true, applied, change: centsToMoney(cash - remaining) };
+  const change = centsToMoney(cash - charged);
+  return charged === remaining ? { ok: true, applied, change } : { ok: true, applied, change, rounding: centsToMoney(charged - remaining) };
 }
 
 /** Lo que falta por pagar en efectivo si tarjeta y transferencia ya cubren una parte (para el botón «Exacto»). */
-export function remainingForCash(total: string, nonCashAmounts: string[]): string {
+export function remainingForCash(total: string, nonCashAmounts: string[], cashRounding: number | null = null): string {
   const paid = nonCashAmounts.reduce((sum, amount) => sum + (NUMBER_RE.test(amount) ? moneyToCents(amount) : 0n), 0n);
   const remaining = moneyToCents(total) - paid;
-  return centsToMoney(remaining < 0n ? 0n : remaining);
+  return centsToMoney(remaining <= 0n ? 0n : roundedCashCents(remaining, cashRounding));
+}
+
+/** Suma dos montos que pueden ser negativos (p. ej. el pago en efectivo + el redondeo, que es 0 o negativo). */
+export function addMoney(a: string, b: string): string {
+  const cents = (value: string): bigint => {
+    const text = value.trim();
+    return text.startsWith('-') ? -moneyToCents(text.slice(1)) : moneyToCents(text);
+  };
+  return centsToMoney(cents(a) + cents(b));
 }

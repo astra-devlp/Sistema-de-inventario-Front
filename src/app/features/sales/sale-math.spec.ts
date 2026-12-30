@@ -1,4 +1,6 @@
 import {
+  addMoney,
+  roundedCashCents,
   cartTotal,
   discountCents,
   lineNetCents,
@@ -245,5 +247,32 @@ describe('descuentos por renglón (mismos casos que line_discount del back)', ()
 
   it('settlePayments con total 0 acepta no pagar nada', () => {
     expect(settlePayments('0.00', [])).toMatchObject({ ok: true, applied: [], change: '0.00' });
+  });
+});
+
+describe('redondeo del efectivo', () => {
+  it('redondea hacia abajo y nunca a cero', () => {
+    expect(roundedCashCents(1234567n, 50)).toBe(1230000n);
+    expect(roundedCashCents(1234567n, 100)).toBe(1230000n);
+    expect(roundedCashCents(1239900n, 50)).toBe(1235000n);
+    expect(roundedCashCents(1234567n, null)).toBe(1234567n);
+    expect(roundedCashCents(3000n, 100)).toBe(3000n); // $30: redondear daría cero, se cobra exacto
+  });
+
+  it('con redondeo el efectivo cubre lo redondeado y el vuelto sale de ahí, como el back', () => {
+    const result = settlePayments('12345.67', [{ method: 'efectivo', amount: '12300' }], { cashRounding: 50 });
+    expect(result).toEqual({
+      ok: true,
+      applied: [{ method: 'efectivo', amount: '12345.67', received: '12300.00' }],
+      change: '0.00',
+      rounding: '-45.67',
+    });
+    const short = settlePayments('12345.67', [{ method: 'efectivo', amount: '12250' }], { cashRounding: 50 });
+    expect(short.ok).toBe(false);
+  });
+
+  it('«Exacto» propone lo redondeado y addMoney suma el redondeo negativo', () => {
+    expect(remainingForCash('12345.67', ['1000'], 100)).toBe('11300.00');
+    expect(addMoney('12345.67', '-45.67')).toBe('12300.00');
   });
 });

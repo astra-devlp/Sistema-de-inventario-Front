@@ -91,9 +91,13 @@
   <dl class="receipt__totals">
     @for (payment of sale().payments; track payment.method) {
       <div>
-        <dt>{{ paymentLabels[payment.method] }}@if (payment.reference) { ({{ payment.reference }}) }</dt>
+        <dt>{{ paymentLabels[payment.method] }}@if (payment.card_type) { {{ payment.card_type === 'credito' ? 'crédito' : 'débito' }} }@if (payment.reference) { ({{ payment.reference }}) }</dt>
         <dd>{{ formatCop(payment.received ?? payment.amount) }}</dd>
       </div>
+    }
+    @if (cashRounding(); as rounding) {
+      <div class="receipt__detail"><dt>Redondeo</dt><dd>{{ formatCop(rounding.rounding) }}</dd></div>
+      <div class="receipt__detail"><dt>Efectivo cobrado</dt><dd>{{ formatCop(rounding.charged) }}</dd></div>
     }
     <div><dt>Vuelto</dt><dd>{{ formatCop(sale().change_amount) }}</dd></div>
   </dl>

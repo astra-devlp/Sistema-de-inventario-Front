@@ -29,10 +29,17 @@ export function requestFingerprint(body: Body): string {
           gift: item.gift === true,
         });
       }
+      // Como el back: el precio abierto va aparte, para no cambiar la huella de las demás ventas.
+      if (item.unit_price !== undefined) base.push({ unit_price: centsToMoney(moneyToCents(item.unit_price)) });
       return base;
     }),
     payments: body.payments
-      .map((payment) => [payment.method, centsToMoney(moneyToCents(payment.amount)), payment.reference ?? ''])
+      .map((payment) => [
+        payment.method,
+        centsToMoney(moneyToCents(payment.amount)),
+        payment.reference ?? '',
+        ...(payment.card_type ? [payment.card_type] : []),
+      ])
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
     customer_id: body.customer_id,
   });
