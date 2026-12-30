@@ -47,69 +47,122 @@
       </ul>
     </div>
 
-    <form
-      class="flex w-full flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:p-8 lg:max-w-[440px]"
-      [formGroup]="form"
-      (submit)="$event.preventDefault(); submit()"
-    >
-      <div>
-        <h2 class="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-primary">Iniciar sesión</h2>
-        <p class="mt-1 text-body-sm text-on-surface-variant">Usa el correo y la contraseña de tu cuenta.</p>
-      </div>
-
-      @if (error()) {
-        <p class="rounded-lg bg-error-container px-3 py-2.5 text-body-sm text-on-error-container">{{ error() }}</p>
-      }
-
-      <div class="flex flex-col gap-1.5">
-        <label class="text-body-sm font-medium text-primary" for="auth-email">Correo</label>
-        <input
-          id="auth-email"
-          class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 text-primary outline-none focus:border-accent"
-          type="email"
-          formControlName="email"
-          autocomplete="username"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label class="text-body-sm font-medium text-primary" for="auth-password">Contraseña</label>
-        <div class="relative">
-          <input
-            id="auth-password"
-            class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 pr-12 text-primary outline-none focus:border-accent"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-          />
-          <button
-            class="absolute top-1/2 right-1.5 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border-0 bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-accent"
-            type="button"
-            (click)="showPassword.set(!showPassword())"
-            [attr.aria-pressed]="showPassword()"
-            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-          >
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
-              {{ showPassword() ? 'visibility_off' : 'visibility' }}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <button
-        class="btn-brand mt-1 inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-medium"
-        type="submit"
-        [disabled]="submitting()"
+    @if (challenge()) {
+      <form
+        class="flex w-full flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:p-8 lg:max-w-[440px]"
+        (submit)="$event.preventDefault(); submitCode()"
+        aria-labelledby="second-factor-title"
       >
-        {{ submitting() ? 'Espera…' : 'Entrar' }}
-      </button>
-      <a class="text-center text-body-sm text-accent hover:underline" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
-      @if (landingUrl) {
-        <p class="border-t border-outline-variant pt-4 text-center text-body-sm text-on-surface-variant">
-          ¿Aún no usas Astra Dev?
-          <a class="text-accent hover:underline" [href]="landingUrl" rel="noopener">Conoce el sitio y los planes</a>
-        </p>
-      }
-    </form>
+        <div>
+          <h2 id="second-factor-title" class="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-primary">
+            Verificación en dos pasos
+          </h2>
+          <p class="mt-1 text-body-sm text-on-surface-variant">
+            Escribe el código de 6 dígitos que muestra tu app autenticadora. Si no tienes el teléfono, usa uno de tus
+            códigos de respaldo.
+          </p>
+        </div>
+
+        @if (error()) {
+          <p class="rounded-lg bg-error-container px-3 py-2.5 text-body-sm text-on-error-container" role="alert">
+            {{ error() }}
+          </p>
+        }
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-body-sm font-medium text-primary" for="auth-code">Código</label>
+          <input
+            id="auth-code"
+            class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 text-center font-mono text-[1.25rem] tracking-[0.3em] text-primary outline-none focus:border-accent"
+            type="text"
+            inputmode="text"
+            autocomplete="one-time-code"
+            maxlength="20"
+            [formControl]="codeControl"
+            autofocus
+          />
+        </div>
+
+        <button
+          class="btn-brand mt-1 inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-medium"
+          type="submit"
+          [disabled]="submitting()"
+        >
+          {{ submitting() ? 'Verificando…' : 'Verificar y entrar' }}
+        </button>
+        <button
+          class="border-0 bg-transparent text-center text-body-sm text-accent hover:underline"
+          type="button"
+          (click)="backToPassword()"
+        >
+          Volver a escribir la contraseña
+        </button>
+      </form>
+    } @else {
+      <form
+        class="flex w-full flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-low p-6 md:p-8 lg:max-w-[440px]"
+        [formGroup]="form"
+        (submit)="$event.preventDefault(); submit()"
+      >
+        <div>
+          <h2 class="font-display text-[1.5rem] font-medium tracking-[-0.02em] text-primary">Iniciar sesión</h2>
+          <p class="mt-1 text-body-sm text-on-surface-variant">Usa el correo y la contraseña de tu cuenta.</p>
+        </div>
+
+        @if (error()) {
+          <p class="rounded-lg bg-error-container px-3 py-2.5 text-body-sm text-on-error-container">{{ error() }}</p>
+        }
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-body-sm font-medium text-primary" for="auth-email">Correo</label>
+          <input
+            id="auth-email"
+            class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 text-primary outline-none focus:border-accent"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-body-sm font-medium text-primary" for="auth-password">Contraseña</label>
+          <div class="relative">
+            <input
+              id="auth-password"
+              class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 pr-12 text-primary outline-none focus:border-accent"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+            />
+            <button
+              class="absolute top-1/2 right-1.5 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg border-0 bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-accent"
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-pressed]="showPassword()"
+              [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            >
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {{ showPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          class="btn-brand mt-1 inline-flex min-h-12 items-center justify-center rounded-lg border-0 px-6 font-body-md text-body-md font-medium"
+          type="submit"
+          [disabled]="submitting()"
+        >
+          {{ submitting() ? 'Espera…' : 'Entrar' }}
+        </button>
+        <a class="text-center text-body-sm text-accent hover:underline" routerLink="/recuperar">¿Olvidaste tu contraseña?</a>
+        @if (landingUrl) {
+          <p class="border-t border-outline-variant pt-4 text-center text-body-sm text-on-surface-variant">
+            ¿Aún no usas Astra Dev?
+            <a class="text-accent hover:underline" [href]="landingUrl" rel="noopener">Conoce el sitio y los planes</a>
+          </p>
+        }
+      </form>
+    }
   </div>
 </section>

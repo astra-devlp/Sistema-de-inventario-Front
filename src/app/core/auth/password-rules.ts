@@ -43,3 +43,23 @@ export function resetPasswordError(next: string, confirm: string): string | null
   if (next !== confirm) return 'La confirmación no coincide con la contraseña nueva';
   return null;
 }
+
+/**
+ * Error del segundo paso del login. 401: código errado, ya usado o reto vencido (a los 5 minutos hay que volver a
+ * empezar); 429: bloqueado por códigos errados. `restart` dice si hay que volver a pedir la contraseña.
+ */
+export function secondFactorError(error: unknown): { message: string; restart: boolean } {
+  if (error instanceof HttpErrorResponse && error.status === 429) {
+    return {
+      message: `Demasiados códigos incorrectos. Intenta de nuevo ${waitLabel(retryAfterSeconds(error))}.`,
+      restart: true,
+    };
+  }
+  if (error instanceof HttpErrorResponse && error.status === 401) {
+    return {
+      message: 'El código no es válido o ya se usó. Si pasaron más de 5 minutos, vuelve a escribir tu contraseña.',
+      restart: false,
+    };
+  }
+  return { message: httpErrorMessage(error, 'No se pudo verificar el código'), restart: false };
+}

@@ -7,7 +7,17 @@ import { Company } from '@core/company/company.model';
 import { CompanyService } from '@core/company/company.service';
 import { CashRegistersApi, LocationsApi } from '@features/locations/locations.api';
 import { ProductsApi } from '@features/products/products.api';
-import { AuthUser, COMPANY_ADMIN_ROLE, LoginResponse, PLATFORM_ROLE, UserRole, homePathForRole } from './auth.model';
+import {
+  AuthUser,
+  COMPANY_ADMIN_ROLE,
+  LoginOutcome,
+  LoginResponse,
+  PLATFORM_ROLE,
+  TwoFactorChallenge,
+  UserRole,
+  homePathForRole,
+  isTwoFactorChallenge,
+} from './auth.model';
 import { purgeLegacyStorage } from './session-cookies';
 
 export { httpErrorMessage } from '@core/api/api-error';
@@ -95,15 +105,39 @@ export class AuthService {
     return homePathForRole(this.current()?.role);
   }
 
-  login(email: string, password: string): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${API_URL}/users/login`, { email, password }).pipe(
-      tap((response) => {
-        this.current.set(response.user);
-        if (response.user.company_id !== null) this.warmBusinessCaches(response.user.id);
-      }),
-      // El login funciona con el plan vencido: se pregunta aparte para mandar a la pantalla de renovación.
-      switchMap((response) => this.refreshPlan().pipe(map(() => response))),
-    );
+  /**
+   * Primer paso del login. Sin doble factor abre la sesión; con él la API responde `two_factor_required` y un
+   * `challenge_token` (5 minutos, no es sesión) que se cambia por la sesión en `loginSecondFactor`.
+   */
+  login(email: string, password: string): Observable<LoginOutcome> {
+    return this.http
+      .post<LoginResponse | TwoFactorChallenge>(`${API_URL}/users/login`, { email, password })
+      .pipe(
+        switchMap((response) =>
+          isTwoFactorChallenge(response)
+            ? of<LoginOutcome>({ kind: 'second_factor', challengeToken: response.challenge_token })
+            : this.openSession(response).pipe(map((session): LoginOutcome => ({ kind: 'session', response: session }))),
+        ),
+      );
+  }
+
+  /** Segundo paso: el código de la app (o uno de respaldo) con el reto del primero. 401: código errado o reto vencido. */
+  loginSecondFactor(challengeToken: string, code: string): Observable<LoginResponse> {
+    return this.http
+      .post<LoginResponse>(
+        `${API_URL}/users/login/2fa`,
+        { challenge_token: challengeToken, code },
+        // Un 401 aquí es «código incorrecto», no una sesión vencida: lo muestra la pantalla del login.
+        { context: new HttpContext().set(SKIP_SESSION_REDIRECT, true) },
+      )
+      .pipe(switchMap((response) => this.openSession(response)));
+  }
+
+  private openSession(response: LoginResponse): Observable<LoginResponse> {
+    this.current.set(response.user);
+    if (response.user.company_id !== null) this.warmBusinessCaches(response.user.id);
+    // El login funciona con el plan vencido: se pregunta aparte para mandar a la pantalla de renovación.
+    return this.refreshPlan().pipe(map(() => response));
   }
 
   /** Dispara en paralelo las lecturas que casi toda pantalla pide; `shareReplay` en las APIs evita el doble viaje. */

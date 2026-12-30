@@ -6,13 +6,14 @@ import { CompanyService } from '@core/company/company.service';
 import { validReturnWindow } from '@features/locations/location-rules';
 import { UsersApi } from '@features/users/users.api';
 import { lockedMessage, newPasswordError } from '@core/auth/password-rules';
+import { TwoFactorPanel } from './two-factor-panel';
 
 /** Teléfono opcional: vacío o 9–10 dígitos. */
 const OPTIONAL_PHONE = /^\s*(?:(?:[\s.\-()]*\d){9,10}[\s.\-()]*)?$/;
 
 @Component({
   selector: 'app-account-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TwoFactorPanel],
   templateUrl: './account-page.html',
 })
 export class AccountPage {

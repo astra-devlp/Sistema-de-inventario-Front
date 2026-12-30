@@ -1,0 +1,144 @@
+@if (status()?.available) {
+  <article class="acc-panel" aria-labelledby="tf-title">
+    <div class="acc-panel__head">
+      <div>
+        <p class="acc-panel__eyebrow">Seguridad</p>
+        <h2 class="acc-panel__title" id="tf-title">Verificación en dos pasos</h2>
+        <p class="acc-panel__sub">
+          Además de la contraseña, el inicio de sesión pide un código de una app autenticadora (Google Authenticator,
+          Microsoft Authenticator, Authy…). Si te roban la contraseña, sin el teléfono no pueden entrar.
+        </p>
+      </div>
+      @if (status()?.enabled) {
+        <span class="acc-chip">Activa</span>
+      } @else {
+        <span class="acc-chip acc-chip--soft">Apagada</span>
+      }
+    </div>
+
+    <div class="acc-panel__body">
+      @if (error()) {
+        <p class="auth-error" role="alert">{{ error() }}</p>
+      }
+      @if (notice()) {
+        <p class="acc-toast" role="status">{{ notice() }}</p>
+      }
+
+      @switch (step()) {
+        @case ('idle') {
+          @if (status()?.enabled) {
+            <p class="hint">
+              Te quedan <strong>{{ status()?.backup_codes_left }}</strong> códigos de respaldo.
+              @if ((status()?.backup_codes_left ?? 0) <= 2) {
+                Te quedan pocos: apaga y vuelve a activar la verificación para tener 10 nuevos.
+              }
+            </p>
+          } @else if (status()?.pending) {
+            <p class="hint">Empezaste a activarla y faltó confirmar el código. Vuelve a empezar.</p>
+          }
+        }
+        @case ('password') {
+          <form class="form-grid account-grid" (submit)="$event.preventDefault(); submitPassword()">
+            <div class="field field--full">
+              <label class="label" for="tf-password">Tu contraseña <span class="required">*</span></label>
+              <input id="tf-password" class="input" type="password" [formControl]="password" autocomplete="current-password" />
+              <span class="hint">Para confirmar que eres tú.</span>
+            </div>
+            <div class="field--full flex gap-2">
+              <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Espera…' : 'Continuar' }}</button>
+              <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
+            </div>
+          </form>
+        }
+        @case ('scan') {
+          <ol class="flex flex-col gap-4">
+            <li>
+              <p class="text-body-sm text-on-surface">1. Escanea este código con la app autenticadora.</p>
+              @if (qr(); as qr) {
+                <svg
+                  class="mt-2 h-48 w-48 rounded-lg bg-white p-1"
+                  [attr.viewBox]="'0 0 ' + qr.size + ' ' + qr.size"
+                  role="img"
+                  aria-label="Código QR para la app autenticadora"
+                  shape-rendering="crispEdges"
+                >
+                  <path [attr.d]="qr.d" fill="#000" />
+                </svg>
+              }
+              <p class="hint mt-2">
+                ¿No puedes escanearlo? Escribe esta clave en la app:
+                <code class="font-mono text-primary select-all">{{ groupedSecret() }}</code>
+              </p>
+            </li>
+            <li>
+              <form class="form-grid account-grid" (submit)="$event.preventDefault(); submitEnable()">
+                <div class="field field--full">
+                  <label class="label" for="tf-enable-code">2. Escribe el código de 6 dígitos que muestra la app</label>
+                  <input
+                    id="tf-enable-code"
+                    class="input font-mono tracking-[0.3em]"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="7"
+                    [formControl]="code"
+                  />
+                </div>
+                <div class="field--full flex gap-2">
+                  <button type="submit" class="btn btn--primary" [disabled]="busy()">{{ busy() ? 'Activando…' : 'Activar' }}</button>
+                  <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
+                </div>
+              </form>
+            </li>
+          </ol>
+        }
+        @case ('codes') {
+          <div class="flex flex-col gap-3">
+            <p class="text-body-sm text-on-surface">
+              <strong>Guarda estos 10 códigos de respaldo.</strong> Cada uno sirve una vez para entrar si pierdes el
+              teléfono. <strong>No se vuelven a mostrar.</strong>
+            </p>
+            <ul class="grid grid-cols-2 gap-2 rounded-lg border border-outline-variant bg-surface-container p-3 font-mono text-primary sm:grid-cols-5" aria-label="Códigos de respaldo">
+              @for (item of backupCodes(); track item) {
+                <li class="select-all">{{ item }}</li>
+              }
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn--outline" (click)="copyCodes()">{{ copied() ? 'Copiados' : 'Copiar' }}</button>
+              <button type="button" class="btn btn--outline" (click)="downloadCodes()">Descargar</button>
+              <button type="button" class="btn btn--primary" (click)="finishCodes()">Ya los guardé</button>
+            </div>
+          </div>
+        }
+        @case ('disable') {
+          <form class="form-grid account-grid" (submit)="$event.preventDefault(); submitDisable()">
+            <div class="field">
+              <label class="label" for="tf-disable-password">Tu contraseña <span class="required">*</span></label>
+              <input id="tf-disable-password" class="input" type="password" [formControl]="password" autocomplete="current-password" />
+            </div>
+            <div class="field">
+              <label class="label" for="tf-disable-code">Código de la app o de respaldo <span class="required">*</span></label>
+              <input id="tf-disable-code" class="input font-mono" type="text" autocomplete="one-time-code" maxlength="20" [formControl]="code" />
+            </div>
+            <div class="field--full flex gap-2">
+              <button type="submit" class="btn btn--danger" [disabled]="busy()">{{ busy() ? 'Apagando…' : 'Apagar verificación' }}</button>
+              <button type="button" class="btn btn--ghost" (click)="cancel()">Cancelar</button>
+            </div>
+          </form>
+        }
+      }
+    </div>
+
+    @if (step() === 'idle') {
+      <div class="acc-panel__foot">
+        @if (status()?.enabled) {
+          <button type="button" class="btn btn--outline" (click)="startDisable()">Apagar</button>
+        } @else {
+          <button type="button" class="btn btn--primary" (click)="start()">Activar verificación en dos pasos</button>
+        }
+      </div>
+    }
+  </article>
+} @else if (loadError()) {
+  <p class="hint">{{ loadError() }}</p>
+}

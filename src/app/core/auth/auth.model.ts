@@ -70,3 +70,32 @@ export interface LoginResponse {
   token_type: string;
   user: AuthUser;
 }
+
+/** Respuesta del login cuando la cuenta tiene doble factor: todavía no hay sesión. */
+export interface TwoFactorChallenge {
+  two_factor_required: true;
+  challenge_token: string;
+}
+
+export function isTwoFactorChallenge(response: LoginResponse | TwoFactorChallenge): response is TwoFactorChallenge {
+  return (response as TwoFactorChallenge).two_factor_required === true;
+}
+
+/** Resultado del primer paso del login: sesión abierta o falta el código del doble factor. */
+export type LoginOutcome =
+  | { kind: 'session'; response: LoginResponse }
+  | { kind: 'second_factor'; challengeToken: string };
+
+/** Estado del doble factor de mi cuenta (`GET /users/me/2fa`). */
+export interface TwoFactorStatus {
+  enabled: boolean;
+  pending: boolean;
+  backup_codes_left: number;
+  /** El rol puede activarlo (Administrador o Administrador de plataforma). */
+  available: boolean;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauth_uri: string;
+}

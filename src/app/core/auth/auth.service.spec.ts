@@ -115,6 +115,36 @@ describe('AuthService', () => {
       expect(auth.isLoggedIn()).toBe(false);
     });
 
+    it('con doble factor la contraseña no abre sesión: devuelve el reto', () => {
+      let outcome: unknown = null;
+      auth.login('admin@demo.co', 'Demo-12345-abc').subscribe((o) => (outcome = o));
+      backend.expectOne('/api/users/login').flush({ two_factor_required: true, challenge_token: 'reto-firmado-123' });
+      expect(outcome).toEqual({ kind: 'second_factor', challengeToken: 'reto-firmado-123' });
+      expect(auth.isLoggedIn()).toBe(false);
+    });
+
+    it('el segundo paso cambia el reto y el código por la sesión', () => {
+      let done = false;
+      auth.loginSecondFactor('reto-firmado-123', '123456').subscribe(() => (done = true));
+      const req = backend.expectOne('/api/users/login/2fa');
+      expect(req.request.body).toEqual({ challenge_token: 'reto-firmado-123', code: '123456' });
+      req.flush(loginResponse(user));
+      flushWarmCaches(backend, user.id);
+      backend.expectOne('/api/companies/me').flush(company(false));
+      expect(done).toBe(true);
+      expect(auth.user()?.id).toBe(user.id);
+    });
+
+    it('un código errado en el segundo paso (401) no manda a la pantalla de sesión vencida', () => {
+      let status = 0;
+      auth.loginSecondFactor('reto-firmado-123', '000000').subscribe({ error: (e) => (status = e.status) });
+      backend
+        .expectOne('/api/users/login/2fa')
+        .flush({ detail: 'Código incorrecto' }, { status: 401, statusText: 'Unauthorized' });
+      expect(status).toBe(401);
+      expect(auth.isLoggedIn()).toBe(false);
+    });
+
     it('si falla la consulta del plan, el login no se cae', () => {
       let done = false;
       auth.login('cajero@demo.co', 'Demo-12345-abc').subscribe(() => (done = true));
