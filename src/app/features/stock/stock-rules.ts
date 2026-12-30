@@ -24,3 +24,13 @@ export function validateTransfer(input: TransferInput): QuantityResult {
   }
   return parseQuantity(input.quantity, input.unitType);
 }
+
+/** Productos que manejan stock: los servicios (`is_service`) se venden sin existencias y no tienen movimientos. */
+export function stockedProducts<T extends { is_service?: boolean }>(products: readonly T[]): T[] {
+  return products.filter((product) => !product.is_service);
+}
+
+/** Saldo negativo (empresa que vende sin stock): se muestra en rojo, no se oculta. */
+export function isNegativeQuantity(quantity: string): boolean {
+  return quantity.trim().startsWith('-') && /[1-9]/.test(quantity);
+}

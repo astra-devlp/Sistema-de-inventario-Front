@@ -95,6 +95,52 @@
             </button>
           </div>
         </div>
+
+        <div class="cfg-panel cfg-panel--side">
+          <div class="cfg-panel__head">
+            <h2 class="cfg-panel__title">Caja</h2>
+            <p class="cfg-panel__sub">Cómo cobra la caja de todas tus sedes.</p>
+          </div>
+          <div class="cfg-panel__body">
+            @if (tillError()) {
+              <p class="auth-error" role="alert">{{ tillError() }}</p>
+            }
+            @if (tillMessage()) {
+              <p class="cfg-toast" role="status">{{ tillMessage() }}</p>
+            }
+            <label class="inline-flex items-start gap-2 text-body-sm" for="cfg-negative-stock">
+              <input
+                id="cfg-negative-stock"
+                type="checkbox"
+                class="mt-1"
+                [checked]="allowNegativeStock()"
+                (change)="allowNegativeStock.set($any($event.target).checked); tillMessage.set(null)"
+                aria-describedby="cfg-negative-stock-hint"
+              />
+              Vender aunque no haya stock
+            </label>
+            <span class="hint" id="cfg-negative-stock-hint">
+              El stock puede quedar negativo hasta la próxima entrada. Solo aplica a la venta: mermas, ajustes y
+              traslados siguen sin dejarlo negativo.
+            </span>
+            <div class="field mt-3">
+              <label class="label" for="cfg-cash-rounding">Redondear el efectivo</label>
+              <select id="cfg-cash-rounding" class="select" (change)="onCashRounding($event)" aria-describedby="cfg-cash-rounding-hint">
+                <option value="" [selected]="cashRounding() === null">No</option>
+                <option value="50" [selected]="cashRounding() === 50">A $50</option>
+                <option value="100" [selected]="cashRounding() === 100">A $100</option>
+              </select>
+              <span class="hint" id="cfg-cash-rounding-hint">
+                Hacia abajo, a favor del cliente: nunca se cobra más de lo facturado. El total y la factura no cambian.
+              </span>
+            </div>
+          </div>
+          <div class="cfg-panel__foot">
+            <button type="button" class="btn btn--primary btn--block" [disabled]="savingTill()" (click)="saveTill()">
+              {{ savingTill() ? 'Guardando…' : 'Guardar opciones de la caja' }}
+            </button>
+          </div>
+        </div>
       }
     </aside>
 

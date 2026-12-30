@@ -102,7 +102,10 @@
                 </td>
                 <td class="text-muted">{{ row.product.sku }}</td>
                 <td>
-                  <strong>{{ formatQuantity(row.quantity) }}</strong> {{ row.unit?.abbreviation }}
+                  <strong [class.text-danger]="isNegativeQuantity(row.quantity)">{{ formatQuantity(row.quantity) }}</strong> {{ row.unit?.abbreviation }}
+                  @if (isNegativeQuantity(row.quantity)) {
+                    <span class="badge badge--danger">Negativo</span>
+                  }
                   @if (row.low) {
                     <span class="badge badge--warning">Bajo</span>
                   }

@@ -86,11 +86,34 @@
       <input id="pf-final" class="input" type="text" [value]="priceWithTax()" placeholder="Calculado automáticamente" disabled />
     </div>
 
-    <h3 class="form-section-title">Inventario</h3>
-    <div class="field">
-      <label class="label" for="pf-min">Stock mínimo</label>
-      <input id="pf-min" class="input" type="number" min="0" step="1" formControlName="min_stock" placeholder="0" />
+    <div class="field field--full">
+      <label class="inline-flex items-center gap-2 text-body-sm" for="pf-open-price">
+        <input id="pf-open-price" type="checkbox" formControlName="is_open_price" aria-describedby="pf-open-price-hint" />
+        Precio abierto (se digita en la caja)
+      </label>
+      <span class="hint" id="pf-open-price-hint">
+        Para un «varios». Si no tiene precio de referencia, deja el precio de venta en 0; si lo tiene, cobrar por debajo
+        cuenta como descuento.
+      </span>
     </div>
+
+    <h3 class="form-section-title">Inventario</h3>
+    <div class="field field--full">
+      <label class="inline-flex items-center gap-2 text-body-sm" for="pf-service">
+        <input id="pf-service" type="checkbox" formControlName="is_service" aria-describedby="pf-service-hint" />
+        Es un servicio (no maneja stock)
+      </label>
+      <span class="hint" id="pf-service-hint">
+        Instalación, domicilio, asesoría… Se vende sin revisar existencias. No se puede cambiar en un producto que ya
+        tuvo movimientos o ventas: en ese caso crea otro producto.
+      </span>
+    </div>
+    @if (!isService()) {
+      <div class="field">
+        <label class="label" for="pf-min">Stock mínimo</label>
+        <input id="pf-min" class="input" type="number" min="0" step="1" formControlName="min_stock" placeholder="0" />
+      </div>
+    }
     <div class="field">
       <label class="label" for="pf-status">Estado</label>
       <select id="pf-status" class="select" formControlName="is_active">

@@ -10,7 +10,7 @@ import { Icon } from '@shared/ui/icon/icon';
 import { PageHeader } from '@shared/ui/page-header/page-header';
 import { formatQuantity } from '../../quantity';
 import { STOCK_PAGE_SIZE, StockFacade } from '../../stock.facade';
-import { minimumFor } from '../../stock-rules';
+import { isNegativeQuantity, minimumFor, stockedProducts } from '../../stock-rules';
 import {
   MOVEMENT_LABELS,
   MovementType,
@@ -39,6 +39,7 @@ export class StockPage {
 
   protected readonly noLocationMessage = NO_LOCATION_MESSAGE;
   protected readonly formatQuantity = formatQuantity;
+  protected readonly isNegativeQuantity = isNegativeQuantity;
   protected readonly formatCop = formatCop;
   protected readonly movementLabels = MOVEMENT_LABELS;
   protected readonly movementTypes = Object.keys(MOVEMENT_LABELS) as MovementType[];
@@ -112,7 +113,8 @@ export class StockPage {
       next: (data) => {
         this.locations.set(data.locations);
         this.assigned.set(data.assigned);
-        this.products.set(data.products);
+        // Los servicios no manejan stock: no salen en existencias, entradas, mermas, ajustes ni traslados.
+        this.products.set(stockedProducts(data.products));
         this.units.set(data.units);
         this.locationId.set(data.locationId);
         this.applyLevels(data.levels, data.minimums, data.alerts, data.valuation);

@@ -17,6 +17,10 @@ export interface Product {
   price_with_tax: string | number;
   min_stock: number;
   is_active: boolean;
+  /** Servicio: se vende sin stock y no genera movimientos. Opcional para tolerar un back anterior. */
+  is_service?: boolean;
+  /** Precio abierto («varios»): la caja digita el precio. */
+  is_open_price?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -36,6 +40,9 @@ export interface ProductPayload {
   tax_id: number | null;
   min_stock: number;
   is_active: boolean;
+  /** Solo se manda si cambia: en un producto con movimientos o ventas el back responde 409. */
+  is_service?: boolean;
+  is_open_price?: boolean;
 }
 
 export interface ProductStats {
@@ -88,4 +95,20 @@ export interface ProductCatalogs {
 export function formatMoney(value: string | number | null | undefined): string {
   if (value === null || value === undefined || value === '') return '—';
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(Number(value));
+}
+
+/**
+ * `is_service` e `is_open_price` del formulario: al crear van siempre; al editar, solo los que cambian (cambiar
+ * `is_service` en un producto con movimientos o ventas es 409, y no hay por qué mandarlo si no cambia).
+ */
+export function productFlags(
+  editing: Pick<Product, 'is_service' | 'is_open_price'> | null,
+  isService: boolean,
+  isOpenPrice: boolean,
+): Pick<ProductPayload, 'is_service' | 'is_open_price'> {
+  if (!editing) return { is_service: isService, is_open_price: isOpenPrice };
+  const flags: Pick<ProductPayload, 'is_service' | 'is_open_price'> = {};
+  if ((editing.is_service ?? false) !== isService) flags.is_service = isService;
+  if ((editing.is_open_price ?? false) !== isOpenPrice) flags.is_open_price = isOpenPrice;
+  return flags;
 }

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { COMPANY_OPERATOR_ROLES } from '@core/auth/auth.model';
 import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
+import type { CashRounding } from '@core/company/company.model';
 import { CompanyService } from '@core/company/company.service';
 import { CatalogApi } from '@features/products/catalog.api';
 import type { Tax } from '@features/products/catalog.model';
@@ -79,6 +80,41 @@ export class SettingsPage {
   protected readonly savingTax = signal(false);
   protected readonly taxMessage = signal<string | null>(null);
   protected readonly taxError = signal<string | null>(null);
+
+  /** Caja de la empresa: vender sin stock y redondeo del efectivo (solo Administrador). */
+  protected readonly allowNegativeStock = signal(this.auth.company()?.allow_negative_stock ?? false);
+  protected readonly cashRounding = signal<CashRounding | null>(this.auth.company()?.cash_rounding ?? null);
+  protected readonly savingTill = signal(false);
+  protected readonly tillMessage = signal<string | null>(null);
+  protected readonly tillError = signal<string | null>(null);
+
+  protected onCashRounding(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    this.cashRounding.set(value === '50' ? 50 : value === '100' ? 100 : null);
+    this.tillMessage.set(null);
+  }
+
+  protected saveTill(): void {
+    if (this.savingTill()) return;
+    this.savingTill.set(true);
+    this.tillMessage.set(null);
+    this.tillError.set(null);
+    this.companyApi
+      .update({ allow_negative_stock: this.allowNegativeStock(), cash_rounding: this.cashRounding() })
+      .subscribe({
+        next: (company) => {
+          this.savingTill.set(false);
+          this.auth.setCompany(company);
+          this.allowNegativeStock.set(company.allow_negative_stock ?? false);
+          this.cashRounding.set(company.cash_rounding ?? null);
+          this.tillMessage.set('Opciones de la caja guardadas.');
+        },
+        error: (err: unknown) => {
+          this.savingTill.set(false);
+          this.tillError.set(httpErrorMessage(err, 'No se pudieron guardar las opciones de la caja'));
+        },
+      });
+  }
 
   protected taxLabel(tax: Tax): string {
     return `${tax.name} (${tax.is_exempt ? 'exento' : `${Number(tax.rate)}%`})`;
