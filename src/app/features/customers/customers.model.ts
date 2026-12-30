@@ -14,6 +14,8 @@ export interface Customer {
   phone: string | null;
   address: string | null;
   is_active: boolean;
+  /** Responsabilidades del RUT del cliente (tabla 13.2.6.1 DIAN); la factura las informa. */
+  tax_responsibilities?: string[];
 }
 
 export interface CustomerPayload {
@@ -25,6 +27,8 @@ export interface CustomerPayload {
   phone: string | null;
   address: string | null;
   is_active?: boolean;
+  /** `[]` las borra. Solo se manda si el back las entrega o si se eligió alguna. */
+  tax_responsibilities?: string[];
 }
 
 export const NIT_CODE = '31';

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { httpErrorMessage } from '@core/auth/auth.service';
+import { TAX_RESPONSIBILITIES, toggleResponsibility } from '@shared/fiscal/tax-responsibilities';
 import { Modal } from '@shared/ui/modal/modal';
 import { CustomersApi } from '../../../customers.api';
 import { Customer, CustomerPayload, DOCUMENT_TYPES, DocumentTypeOption, NIT_CODE, groupDocumentTypes } from '../../../customers.model';
@@ -24,6 +25,8 @@ export class CustomerFormModal {
   protected readonly error = signal<string | null>(null);
   protected readonly documentType = signal('13');
   protected readonly nitCode = NIT_CODE;
+  protected readonly taxOptions = TAX_RESPONSIBILITIES;
+  protected readonly responsibilities = signal<string[]>([]);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -44,6 +47,7 @@ export class CustomerFormModal {
       this.error.set(null);
       const documentType = customer?.document_type ?? '13';
       this.documentType.set(documentType);
+      this.responsibilities.set([...(customer?.tax_responsibilities ?? [])]);
       this.form.reset({
         name: customer?.name ?? '',
         document_type: documentType,
@@ -54,6 +58,10 @@ export class CustomerFormModal {
         address: customer?.address ?? '',
       });
     });
+  }
+
+  protected toggleResponsibility(code: string): void {
+    this.responsibilities.update((current) => toggleResponsibility(current, code));
   }
 
   protected onDocumentType(event: Event): void {
@@ -86,10 +94,12 @@ export class CustomerFormModal {
       phone: raw.phone.trim() || null,
       address: raw.address.trim() || null,
     };
+    const editing = this.customer();
+    const chosen = this.responsibilities();
+    if ((editing && 'tax_responsibilities' in editing) || chosen.length) payload.tax_responsibilities = chosen;
 
     this.submitting.set(true);
     this.error.set(null);
-    const editing = this.customer();
     const request = editing ? this.api.update(editing.id, payload) : this.api.create(payload);
     request.subscribe({
       next: () => {

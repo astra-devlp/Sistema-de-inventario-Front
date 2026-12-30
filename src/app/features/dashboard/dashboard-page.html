@@ -4,6 +4,22 @@
   <p class="auth-error" role="alert">{{ error() }}</p>
 }
 
+@if (numberingAlerts().length > 0) {
+  <section class="card mb-4" role="status">
+    <header class="card__header">
+      <h2 class="card__title">Numeración de facturas</h2>
+      <a class="btn btn--outline" routerLink="/facturacion/numeracion">Rangos de numeración</a>
+    </header>
+    <div class="card__body">
+      <ul>
+        @for (alert of numberingAlerts(); track $index) {
+          <li>{{ alert.message }}@if (alert.next_range_ready) { Ya hay otro rango para seguir.}</li>
+        }
+      </ul>
+    </div>
+  </section>
+}
+
 @if (lowStock().length > 0) {
   <section class="card mb-4" role="status">
     <header class="card__header">

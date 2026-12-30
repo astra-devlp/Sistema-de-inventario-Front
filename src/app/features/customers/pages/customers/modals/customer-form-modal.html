@@ -45,6 +45,21 @@
       <label class="label" for="cu-address">Dirección</label>
       <input id="cu-address" class="input" type="text" formControlName="address" />
     </div>
+    <details class="field field--full" [open]="responsibilities().length > 0">
+      <summary class="label">Responsabilidades fiscales del RUT (opcional)</summary>
+      <fieldset>
+        <legend class="sr-only">Responsabilidades fiscales del RUT</legend>
+        <div class="flex flex-wrap gap-3">
+          @for (r of taxOptions; track r.code) {
+            <label class="inline-flex items-center gap-2 text-body-sm">
+              <input type="checkbox" [checked]="responsibilities().includes(r.code)" (change)="toggleResponsibility(r.code)" />
+              {{ r.code }} · {{ r.label }}
+            </label>
+          }
+        </div>
+        <span class="hint">Las de la casilla 53 del RUT del cliente. Sin ninguna, la factura dice «No aplica».</span>
+      </fieldset>
+    </details>
   </form>
 
   <div modal-footer>

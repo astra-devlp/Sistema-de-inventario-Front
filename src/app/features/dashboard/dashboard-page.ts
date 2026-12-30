@@ -1,7 +1,9 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { httpErrorMessage } from '@core/auth/auth.service';
+import { AuthService, httpErrorMessage } from '@core/auth/auth.service';
+import { DianAdminApi } from '@features/dian/dian-admin.api';
+import { NumberingAlert } from '@features/dian/dian-admin.model';
 import { formatCop } from '@core/money/money';
 import { formatQuantity } from '@features/stock/quantity';
 import { StockAlert } from '@features/stock/stock.model';
@@ -17,10 +19,13 @@ import { DashboardSnapshot } from './dashboard.model';
 })
 export class DashboardPage {
   private readonly api = inject(DashboardApi);
+  private readonly dianApi = inject(DianAdminApi);
 
   protected readonly formatCop = formatCop;
   protected readonly formatQuantity = formatQuantity;
   protected readonly lowStock = signal<StockAlert[]>([]);
+  /** Avisos de numeración DIAN (solo Administrador): pocos números, vence pronto o sin rango vigente. */
+  protected readonly numberingAlerts = signal<NumberingAlert[]>([]);
   protected readonly loading = signal(true);
   protected readonly data = signal<DashboardSnapshot | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -34,6 +39,9 @@ export class DashboardPage {
   constructor() {
     // Es un aviso: si falla, el dashboard sigue sin él.
     this.api.lowStock().subscribe({ next: (rows) => this.lowStock.set(rows), error: () => this.lowStock.set([]) });
+    if (inject(AuthService).isCompanyAdmin()) {
+      this.dianApi.numbering().subscribe({ next: (data) => this.numberingAlerts.set(data.alerts), error: () => undefined });
+    }
     this.api.snapshot().subscribe({
       next: (data) => {
         this.data.set(data);
