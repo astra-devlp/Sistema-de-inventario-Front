@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, shareReplay, tap } from 'rxjs';
 import { API_URL } from '@core/api/api-url';
+import { ImportResult } from './product-import';
 import {
   CategoryRef,
   PresentationRef,
@@ -84,6 +85,17 @@ export class ProductsApi {
   }
 
   /** Limpia catálogos y listados (p. ej. al cerrar sesión). */
+  /**
+   * Importa productos desde un Excel o CSV: el archivo va tal cual como cuerpo (sin FormData) y el Back entiende
+   * `12.500`, `$12.500` y `12.500,50`. `dryRun` valida sin crear nada. Todo o nada: 422 con los errores por fila.
+   */
+  importFile(file: Blob, dryRun: boolean): Observable<ImportResult> {
+    const params = new HttpParams().set('dry_run', dryRun);
+    return this.http
+      .post<ImportResult>(`${API_URL}/products/import`, file, { params })
+      .pipe(tap((result) => (result.created > 0 ? this.invalidateLists() : undefined)));
+  }
+
   invalidateCache(): void {
     this.invalidateCatalogs();
     this.invalidateLists();

@@ -1,0 +1,78 @@
+<app-page-header
+  title="Importar productos"
+  subtitle="Sube un Excel (.xlsx) o un CSV. Primero se revisa todo el archivo; si una fila tiene un error, no se crea ningún producto."
+>
+  <div actions>
+    <button type="button" class="btn btn--outline" (click)="downloadTemplate()">Descargar plantilla</button>
+    <a class="btn btn--ghost" routerLink="/productos/listado">Volver a productos</a>
+  </div>
+</app-page-header>
+
+<section class="card mb-6">
+  <div class="p-4 flex flex-col gap-4">
+    <div class="field">
+      <label class="label" for="imp-file">Archivo</label>
+      <input
+        id="imp-file"
+        class="input"
+        type="file"
+        accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        (change)="onFile($event)"
+        aria-describedby="imp-file-hint"
+      />
+      <span class="hint" id="imp-file-hint">
+        Columnas obligatorias: nombre, sku, categoria, unidad y precio (sin IVA). Opcionales: iva, costo, codigo de
+        barras, marca, descripcion, stock minimo, servicio y precio abierto (sí/no). Los precios se escriben como en
+        Colombia: 12500, 12.500, $12.500 o 12.500,50. Máximo 2000 filas y 5 MB por archivo: para más, divídelo en lotes.
+      </span>
+    </div>
+
+    @if (checking()) {
+      <p class="hint" role="status">Revisando {{ file()?.name }}…</p>
+    }
+
+    @if (error()) {
+      <p class="auth-error" role="alert">{{ error() }}</p>
+    }
+
+    @if (ready() !== null) {
+      <div class="acc-toast flex flex-wrap items-center gap-3" role="status">
+        <span><strong>{{ ready() }}</strong> productos listos para importar de {{ file()?.name }}.</span>
+        <button type="button" class="btn btn--primary" [disabled]="importing()" (click)="confirm()">
+          {{ importing() ? 'Importando…' : 'Importar ' + ready() + ' productos' }}
+        </button>
+      </div>
+    }
+
+    @if (created() !== null) {
+      <p class="acc-toast" role="status">
+        Se crearon {{ created() }} productos. <a routerLink="/productos/listado">Verlos en el listado</a>.
+      </p>
+    }
+
+    @if (rowErrors().length > 0) {
+      <div class="table-wrap">
+        <table class="table">
+          <caption class="sr-only">Errores por fila del archivo</caption>
+          <thead>
+            <tr>
+              <th scope="col">Fila</th>
+              <th scope="col">Columna</th>
+              <th scope="col">Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rowErrors(); track $index) {
+              <tr>
+                <td>{{ item.row }}</td>
+                <td>{{ item.column ?? '—' }}</td>
+                <td>{{ item.reason }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Corrige esas filas en el archivo y vuelve a subirlo: no se creó ningún producto.</p>
+    }
+  </div>
+</section>

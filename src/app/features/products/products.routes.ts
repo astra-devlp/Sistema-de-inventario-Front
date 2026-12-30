@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { STOCK_KEEPER_ROLES } from '@core/auth/auth.model';
+import { roleGuard } from '@core/auth/auth.guard';
 
 export const PRODUCTS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'listado' },
@@ -17,6 +19,11 @@ export const PRODUCTS_ROUTES: Routes = [
   {
     path: 'unidades',
     loadComponent: () => import('./pages/units/units-page').then((m) => m.UnitsPage),
+  },
+  {
+    path: 'importar',
+    canActivate: [roleGuard(...STOCK_KEEPER_ROLES)],
+    loadComponent: () => import('./pages/import/import-page').then((m) => m.ImportPage),
   },
   {
     path: 'precios',
