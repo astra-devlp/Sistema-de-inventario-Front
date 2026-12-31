@@ -71,6 +71,8 @@
 
         <div class="flex flex-col gap-1.5">
           <label class="text-body-sm font-medium text-primary" for="auth-code">Código</label>
+          <!-- El código se escribe enseguida después de la contraseña: el foco va directo al campo. -->
+          <!-- eslint-disable @angular-eslint/template/no-autofocus -->
           <input
             id="auth-code"
             class="min-h-12 w-full rounded-lg border border-outline-variant bg-surface-container px-3 text-center font-mono text-[1.25rem] tracking-[0.3em] text-primary outline-none focus:border-accent"
@@ -81,6 +83,7 @@
             [formControl]="codeControl"
             autofocus
           />
+          <!-- eslint-enable @angular-eslint/template/no-autofocus -->
         </div>
 
         <button

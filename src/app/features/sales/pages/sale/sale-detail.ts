@@ -183,7 +183,7 @@ export class SaleDetail {
       next: (response) => saveResponse(response, `${doc.document_number ?? 'documento'}.${kind === 'pdf' ? 'pdf' : 'xml'}`),
       error: async (err: unknown) => {
         const read = await readBlobError(err);
-        this.dianError.set(downloadErrorMessage(read, '') ?? httpErrorMessage(read, `No se pudo descargar el ${FILE_LABELS[kind]}`));
+        this.dianError.set(downloadErrorMessage(read) ?? httpErrorMessage(read, `No se pudo descargar el ${FILE_LABELS[kind]}`));
       },
     });
   }

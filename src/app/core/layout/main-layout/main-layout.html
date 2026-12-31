@@ -53,6 +53,8 @@
           </span>
         </button>
 
+        <!-- El clic solo evita que el menú se cierre al tocar dentro; los botones de adentro son los que se usan con teclado. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
         <div class="topbar__menu-wrap" (click)="keepUserMenu($event)">
           <button
             type="button"
@@ -170,6 +172,8 @@
     </nav>
   </aside>
 
+  <!-- Fondo del cajón en móvil: con teclado se cierra con Escape o con el botón del menú. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <div class="sidebar-backdrop" [class.is-open]="drawerOpen()" (click)="closeDrawer()"></div>
 
   <div class="main">

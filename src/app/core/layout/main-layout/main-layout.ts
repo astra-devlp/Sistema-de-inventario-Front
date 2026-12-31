@@ -69,6 +69,13 @@ export class MainLayout {
     if (this.userMenuOpen()) this.userMenuOpen.set(false);
   }
 
+  /** Con teclado: Escape cierra el cajón del menú y el menú del usuario. */
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.drawerOpen()) this.closeDrawer();
+    if (this.userMenuOpen()) this.userMenuOpen.set(false);
+  }
+
   protected toggleDrawer(): void {
     this.drawerOpen.update((v) => !v);
   }

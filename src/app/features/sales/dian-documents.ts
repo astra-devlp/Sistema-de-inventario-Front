@@ -61,7 +61,7 @@ export const FILE_LABELS: Record<DianFileKind, string> = {
 };
 
 /** Mensaje de una descarga fallida: «aún no ha respondido» no es un error genérico. */
-export function downloadErrorMessage(error: unknown, fallback: string): string | null {
+export function downloadErrorMessage(error: unknown): string | null {
   if (!(error instanceof HttpErrorResponse)) return null;
   const code = error.error?.detail?.code;
   if (code === 'application_response_not_found') return 'La DIAN aún no ha respondido este documento.';

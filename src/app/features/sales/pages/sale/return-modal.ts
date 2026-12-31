@@ -8,7 +8,7 @@ import type { UnitType } from '@features/products/catalog.model';
 import { ProductsApi } from '@features/products/products.api';
 import { Modal } from '@shared/ui/modal/modal';
 import { formatQuantity } from '../../../stock/quantity';
-import { authErrorKind, authorizationPlan, lockSeconds } from '../../authorization';
+import { authorizationPlan, lockSeconds } from '../../authorization';
 import { IdempotencyKeys, ReturnBody, returnFingerprint } from '../../idempotency';
 import {
   ReturnSelection,

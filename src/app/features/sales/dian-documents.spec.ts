@@ -93,8 +93,8 @@ describe('notas parciales, débito y archivos', () => {
 
   it('«la DIAN aún no ha respondido» no es un error genérico', () => {
     const err = new HttpErrorResponse({ status: 404, error: { detail: { code: 'application_response_not_found', message: 'x' } } });
-    expect(downloadErrorMessage(err, '')).toBe('La DIAN aún no ha respondido este documento.');
-    expect(downloadErrorMessage(new HttpErrorResponse({ status: 500 }), '')).toBeNull();
+    expect(downloadErrorMessage(err)).toBe('La DIAN aún no ha respondido este documento.');
+    expect(downloadErrorMessage(new HttpErrorResponse({ status: 500 }))).toBeNull();
     expect(documentTypeLabel('debit_note')).toBe('Nota débito');
     expect(isPendingTransmission({ status: 'pendiente_transmision' })).toBe(true);
   });

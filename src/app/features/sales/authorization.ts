@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { COMPANY_ADMIN_ROLE, COMPANY_CASHIER_ROLE, type UserRole } from '@core/auth/auth.model';
+import { COMPANY_CASHIER_ROLE, type UserRole } from '@core/auth/auth.model';
 import { retryAfterSeconds } from '@core/api/api-error';
 
 export type AuthAction = 'void' | 'return';

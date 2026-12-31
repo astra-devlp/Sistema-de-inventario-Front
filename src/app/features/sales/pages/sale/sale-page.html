@@ -37,6 +37,8 @@
   <div class="sale">
     <section class="sale__main">
       <div class="sale__search">
+        <!-- La caja trabaja con lector de código: el foco tiene que estar en el campo sin tocar el mouse. -->
+        <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
         <input #searchBox class="input sale__search-input" type="text" autocomplete="off" autofocus
           placeholder="Código de barras, SKU o nombre" aria-label="Buscar producto"
           [ngModel]="query()" (ngModelChange)="query.set($event)" (keydown.enter)="search()" />
@@ -269,6 +271,8 @@
         }
         <div class="field field--full">
           <label class="label" for="sale-open-price">Precio por unidad con IVA</label>
+          <!-- La caja trabaja con lector de código: el foco tiene que estar en el campo sin tocar el mouse. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
           <input id="sale-open-price" class="input" type="text" inputmode="decimal" autocomplete="off" autofocus
             [ngModel]="openPriceValue()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="openPriceValue.set($event)" />
         </div>
